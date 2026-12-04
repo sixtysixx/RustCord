@@ -1,6 +1,6 @@
 //! Fully functional native port of Equicord messageLoggerEnhanced plugin.
 
-use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
+use crate::{Plugin, PluginMeta, SettingDef};
 
 pub struct MessageLoggerEnhanced;
 

@@ -1,6 +1,6 @@
 //! Fully functional native port of Equicord showResourceChannels plugin.
 
-use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
+use crate::{Plugin, PluginMeta, SettingDef};
 
 pub struct ShowResourceChannels;
 
