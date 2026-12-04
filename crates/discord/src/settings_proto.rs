@@ -292,13 +292,14 @@ fn decode_folder(bytes: &[u8]) -> Result<Folder, DecodeError> {
                 if packed.len() % 8 != 0 {
                     return Err(DecodeError);
                 }
-                for id in packed.chunks_exact(8) {
-                    folder.guild_ids.push(Id(u64::from_le_bytes(
-                        id.try_into().map_err(|_| DecodeError)?,
-                    )));
+                let (chunks, remainder) = packed.as_chunks::<8>();
+                if !remainder.is_empty() {
+                    return Err(DecodeError);
+                }
+                for id in chunks {
+                    folder.guild_ids.push(Id(u64::from_le_bytes(*id)));
                 }
             }
-            2 => folder.id = Some(wrapper_integer(f.message()?)?).filter(|id| *id != 0),
             3 => {
                 let name: String = string_value(f.message()?)?
                     .chars()
@@ -1695,8 +1696,7 @@ pub fn decode_frecency(settings_b64: &str) -> Result<Frecency, DecodeError> {
             _ => {}
         }
     }
-    out.favorite_gifs.sort_by(|a, b| b.order.cmp(&a.order));
-    stickers.sort_by(|a, b| b.0.total_cmp(&a.0).then(b.1 .0.cmp(&a.1 .0)));
+    out.favorite_gifs.sort_by_key(|a| std::cmp::Reverse(a.order));
     out.stickers = stickers.into_iter().map(|(_, id)| id).collect();
     Ok(out)
 }

@@ -1,9 +1,8 @@
 //! Fully functional native port of Equicord messageLogger plugin.
 
 use crate::{Plugin, PluginMeta, SettingDef};
-
+#[allow(dead_code)]
 pub struct MessageLogger;
-
 impl Plugin for MessageLogger {
     fn meta(&self) -> PluginMeta {
         PluginMeta {
