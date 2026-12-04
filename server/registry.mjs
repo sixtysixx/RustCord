@@ -20,7 +20,10 @@ export const MAX_LOOKUP = 50;
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json", "cache-control": "no-store" },
+    headers: {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+    },
   });
 }
 
@@ -29,9 +32,16 @@ function json(body, status = 200) {
  * @param {{ hello(key: string, now: number): Promise<void>, hide(key: string): Promise<void>, lookup(keys: string[]): Promise<Record<string, [number, number]>> }} store
  * @param {number} now Unix seconds.
  */
-export async function handle(request, store, now = Math.floor(Date.now() / 1000)) {
+export async function handle(
+  request,
+  store,
+  now = Math.floor(Date.now() / 1000),
+) {
   const { pathname } = new URL(request.url);
-  if (request.method !== "POST" || !["/v1/hello", "/v1/bye", "/v1/lookup"].includes(pathname)) {
+  if (
+    request.method !== "POST" ||
+    !["/v1/hello", "/v1/bye", "/v1/lookup"].includes(pathname)
+  ) {
     return json({ error: "not found" }, 404);
   }
   // 50 keys and their JSON wrapping: anything much longer isn't one of ours.
@@ -45,13 +55,21 @@ export async function handle(request, store, now = Math.floor(Date.now() / 1000)
   }
   if (pathname === "/v1/lookup") {
     const keys = body?.keys;
-    if (!Array.isArray(keys) || keys.length > MAX_LOOKUP || !keys.every((k) => typeof k === "string" && KEY.test(k))) {
+    if (
+      !Array.isArray(keys) ||
+      keys.length > MAX_LOOKUP ||
+      !keys.every((k) => typeof k === "string" && KEY.test(k))
+    ) {
       return json({ error: "bad keys" }, 400);
     }
-    return json({ now, users: keys.length ? await store.lookup([...new Set(keys)]) : {} });
+    return json({
+      now,
+      users: keys.length ? await store.lookup([...new Set(keys)]) : {},
+    });
   }
   const key = body?.key;
-  if (typeof key !== "string" || !KEY.test(key)) return json({ error: "bad key" }, 400);
+  if (typeof key !== "string" || !KEY.test(key))
+    return json({ error: "bad key" }, 400);
   if (pathname === "/v1/hello") await store.hello(key, now);
   else await store.hide(key);
   return json({ now, users: await store.lookup([key]) });

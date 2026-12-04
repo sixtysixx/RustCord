@@ -6,8 +6,8 @@ Starting February 2026 we will issue advisories for any new release of a crate t
 
 hpke-rs is still pre-release and does not support any specific versions yet.
 
-| Version | Supported          |
-| ------- | ------------------ |
+| Version | Supported |
+| ------- | --------- |
 
 ## Reporting a Vulnerability
 

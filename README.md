@@ -22,7 +22,7 @@ No Electron, no browser engine: one small program that looks and feels like Disc
 [![Stars](https://img.shields.io/github/stars/VRonGitHub/RustCord?color=f0b232)](https://github.com/VRonGitHub/RustCord/stargazers)
 ![Rust](https://img.shields.io/badge/rust-1.88%2B-dea584?logo=rust)
 ![UI](https://img.shields.io/badge/ui-egui%20%2F%20OpenGL-e67e22)
-![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20(experimental)-0078d6)
+![Platform](<https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20(experimental)-0078d6>)
 [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-ed4245)](LICENSE)
 
 <img src="docs/screenshots/chat.png" width="900" alt="RustCord showing a server's chat, channel list and member list">
@@ -34,6 +34,7 @@ No Electron, no browser engine: one small program that looks and feels like Disc
 > Discord's Terms of Service and could get your account flagged. Use it at your own risk.
 
 <a id="downloads"></a>
+
 ## 📦 Downloads
 
 Everything is on the [Releases](https://github.com/VRonGitHub/RustCord/releases) page.
@@ -73,6 +74,7 @@ RustCord into Applications. One app for Apple Silicon and Intel Macs, macOS 11 o
   Check your download with `shasum -a 256 -c RustCord-<version>-macos-universal.dmg.sha256`.
 
 <a id="highlights"></a>
+
 ## ⚡ Highlights
 
 - 🪶 **Light:** one native process, idling around 50 MB of RAM in the background and well under 1% CPU.
@@ -84,6 +86,7 @@ RustCord into Applications. One app for Apple Silicon and Intel Macs, macOS 11 o
 - 🖥️ **Windows, Linux and macOS:** a Windows installer, and experimental Linux and macOS builds.
 
 <a id="showcase"></a>
+
 ## ✨ Showcase
 
 <table>
@@ -104,23 +107,25 @@ RustCord into Applications. One app for Apple Silicon and Intel Macs, macOS 11 o
 <sub>Screenshots are from demo mode (`--demo`), which runs with simulated servers and no account.</sub>
 
 <a id="benchmarks"></a>
+
 ## 📊 Benchmarks
 
 Measured with RustCord 0.4.36 (release build) on Windows 11, logged in to a real account:
 
-| | RustCord |
-| --- | --- |
-| Processes | **1** (plus WebView2 only while you log in) |
-| RAM, idle in the background | **~50 MB** working set, ~250 MB private |
-| CPU, idle | **0.2–1 %** of one core |
-| Account on screen after start | **~0.35 s** |
-| Installer download | **~18 MB** |
+|                               | RustCord                                    |
+| ----------------------------- | ------------------------------------------- |
+| Processes                     | **1** (plus WebView2 only while you log in) |
+| RAM, idle in the background   | **~50 MB** working set, ~250 MB private     |
+| CPU, idle                     | **0.2–1 %** of one core                     |
+| Account on screen after start | **~0.35 s**                                 |
+| Installer download            | **~18 MB**                                  |
 
 The official app and Electron-based clients run a full Chromium browser with several processes.
 Compare them yourself in Task Manager, or open RustCord's **Settings → Performance → Process Viewer**, which
 shows what RustCord uses, live.
 
 <a id="quick-start"></a>
+
 ## 🛠️ Quick Start (build from source)
 
 RustCord builds on Windows with the MSVC toolchain.
@@ -198,6 +203,7 @@ GitHub uses for the releases, and starts the app on a Mac to check it.
 </details>
 
 <a id="features"></a>
+
 ## 📋 Features
 
 <details open>
@@ -264,17 +270,18 @@ GitHub uses for the releases, and starts the app on a Mac to check it.
 Not yet: Activities, and bookmarks, reminders and apps (no public API for them).
 
 <a id="rencord"></a>
+
 ## 🧩 Rencord
 
 Rencord is RustCord's own client-mod system, inspired by Vencord. Vencord plugins patch Discord's
 web code, which RustCord doesn't have, so they can't run as they are. Rencord gives plugins
 native hooks at the same points instead, and popular plugins are ported to them by hand.
 
-| Plugin | Vencord equivalent | What it does |
-| --- | --- | --- |
-| MessageLogger | MessageLogger | Keeps deleted messages (red text or overlay) and shows edit history. Ignore lists for users, channels and servers. |
-| ClearURLs | ClearURLs | Strips tracking parameters (`utm_*`, `fbclid`, `si`, Amazon `/ref=`, …) from links before they're sent. Custom rules supported. |
-| MessageSelect | (none) | Hold Ctrl + Shift to select several messages at once. |
+| Plugin        | Vencord equivalent | What it does                                                                                                                    |
+| ------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| MessageLogger | MessageLogger      | Keeps deleted messages (red text or overlay) and shows edit history. Ignore lists for users, channels and servers.              |
+| ClearURLs     | ClearURLs          | Strips tracking parameters (`utm_*`, `fbclid`, `si`, Amazon `/ref=`, …) from links before they're sent. Custom rules supported. |
+| MessageSelect | (none)             | Hold Ctrl + Shift to select several messages at once.                                                                           |
 
 Plugins are switched on and configured in **⚙ → Rencord Plugins**. A plugin that crashes is
 turned off instead of taking RustCord down.
@@ -323,6 +330,7 @@ are declared with `SettingDef::{bool, text, select}` and RustCord draws their UI
 </details>
 
 <a id="privacy"></a>
+
 ## 🔒 Privacy and security
 
 - **Logging in** happens on Discord's own login page (password, 2FA, captcha, QR code, passkey),
@@ -383,21 +391,23 @@ removes it.
 </details>
 
 <a id="architecture"></a>
+
 ## 🏗️ Architecture
 
-| Folder | What's in it |
-| --- | --- |
-| `apps/rustcord` | The desktop app: UI (egui), account store, background network thread, demo mode |
-| `apps/setup` | The Windows installer and uninstaller |
-| `packaging/linux` | The Linux package: desktop entry, install script, packing script |
-| `packaging/macos` | The macOS app bundle and .dmg, and the smoke test GitHub runs on it |
-| `crates/discord` | Discord's data models, REST client with rate-limit pacing, gateway |
-| `crates/voice` | Voice calls, camera and Go Live, with end-to-end encryption |
-| `crates/rencord` | Plugin API, built-in plugins and the theme translator |
-| `crates/vendor` | egui's renderer and text engine, patched so text looks as it does in Chrome |
-| `server` | The optional registry behind the RustCord badge (a Cloudflare Worker) |
+| Folder            | What's in it                                                                    |
+| ----------------- | ------------------------------------------------------------------------------- |
+| `apps/rustcord`   | The desktop app: UI (egui), account store, background network thread, demo mode |
+| `apps/setup`      | The Windows installer and uninstaller                                           |
+| `packaging/linux` | The Linux package: desktop entry, install script, packing script                |
+| `packaging/macos` | The macOS app bundle and .dmg, and the smoke test GitHub runs on it             |
+| `crates/discord`  | Discord's data models, REST client with rate-limit pacing, gateway              |
+| `crates/voice`    | Voice calls, camera and Go Live, with end-to-end encryption                     |
+| `crates/rencord`  | Plugin API, built-in plugins and the theme translator                           |
+| `crates/vendor`   | egui's renderer and text engine, patched so text looks as it does in Chrome     |
+| `server`          | The optional registry behind the RustCord badge (a Cloudflare Worker)           |
 
 <a id="faq"></a>
+
 ## ❓ FAQ
 
 <details>

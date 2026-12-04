@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - [#128](https://github.com/cryspen/hpke-rs/pull/128): Return errors when trying to use open/seal with export only ciphersuite and when using kdf export with an output that's too long (instead of truncating it)
 
 ### Changed
+
 - [#128](https://github.com/cryspen/hpke-rs/pull/128): Added zeroize for Context and ephemeral private kem keys
 
 ## [0.5.1] - 2026-02-02
@@ -42,13 +43,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - [#98](https://github.com/cryspen/hpke-rs/pull/98): add support for AES-GCM to the Libcrux provider
 
-- [#77]():
+- [#77](<>):
   - `rustcrypto` and `libcrux` features expose the corresponding crypto providers
   - trait types are re-exported as `hpke_types` for convenience
 - [#72](https://github.com/cryspen/hpke-rs/pull/72):
-  -  add support for X-Wing KEM
-  -  upgrade rand dependency from 0.8 -> 0.9
-  -  replace Evercrypt provider with Libcrux provider
+  - add support for X-Wing KEM
+  - upgrade rand dependency from 0.8 -> 0.9
+  - replace Evercrypt provider with Libcrux provider
 - [#66](https://github.com/franziskuskiefer/hpke-rs/pull/66): add support for secp256k1 curve. This adds `DhKemK256 = 0x0016` to the `KemAlgorithms`
 
 ## [0.2.0] - 2023-12-01

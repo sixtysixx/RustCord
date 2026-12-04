@@ -5,12 +5,12 @@
 Parts of RustCord are adapted from [Serein](https://github.com/ViceVerse-cz/Serein)
 (commit a0e72cc), used under its MIT license (Serein is MIT OR Apache-2.0):
 
-| RustCord file | Adapted from |
-| --- | --- |
-| `crates/discord/src/fingerprint.rs` | `crates/client-core/src/fingerprint.rs` |
-| `crates/discord/src/settings_proto.rs` | `crates/discord-protocol/src/guild_folders.rs`, `activity_sharing.rs` |
-| `apps/rustcord/src/login_view.rs` | `crates/platform/src/lib.rs` (`LoginView`) |
-| `apps/rustcord/src/login-handoff.js` | `crates/platform/src/login-handoff.js` |
+| RustCord file                          | Adapted from                                                                                                                                                                                                                                                                                                                       |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `crates/discord/src/fingerprint.rs`    | `crates/client-core/src/fingerprint.rs`                                                                                                                                                                                                                                                                                            |
+| `crates/discord/src/settings_proto.rs` | `crates/discord-protocol/src/guild_folders.rs`, `activity_sharing.rs`                                                                                                                                                                                                                                                              |
+| `apps/rustcord/src/login_view.rs`      | `crates/platform/src/lib.rs` (`LoginView`)                                                                                                                                                                                                                                                                                         |
+| `apps/rustcord/src/login-handoff.js`   | `crates/platform/src/login-handoff.js`                                                                                                                                                                                                                                                                                             |
 | `crates/voice/` (voice calls, Go Live) | `crates/discord-voice/`, `crates/client-core/src/screen.rs`, `crates/platform/src/audio.rs`, `apps/desktop/src/voice.rs`; file-by-file list, changes and the licences of its dependencies (davey, openmls, hpke-rs under MPL-2.0, libopus, cpal, OpenH264, windows-capture…) in [`crates/voice/NOTICE.md`](crates/voice/NOTICE.md) |
 
 Design measurements for the profile card, upload tiles and dividers also follow Serein's UI.

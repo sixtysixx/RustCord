@@ -2,12 +2,12 @@
 
 The small service behind the RustCord badge. It keeps one row per RustCord user:
 
-| column   | what it is                                                          |
-| -------- | ------------------------------------------------------------------- |
-| `k`      | SHA-256 of `rustcord-user:<Discord user ID>` (never the ID itself)  |
-| `joined` | when that user first showed up (the service's clock, Unix seconds)  |
-| `seen`   | their last hello (RustCord says hello every 5 minutes while open)   |
-| `hidden` | "Show that I use RustCord" turned off                               |
+| column   | what it is                                                         |
+| -------- | ------------------------------------------------------------------ |
+| `k`      | SHA-256 of `rustcord-user:<Discord user ID>` (never the ID itself) |
+| `joined` | when that user first showed up (the service's clock, Unix seconds) |
+| `seen`   | their last hello (RustCord says hello every 5 minutes while open)  |
+| `hidden` | "Show that I use RustCord" turned off                              |
 
 Nothing else is stored: no names, tokens, IP addresses or messages. The rows live in a private
 database that only this service can open, and the service never hands out a list of them: a client

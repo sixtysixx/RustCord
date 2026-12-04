@@ -23,5 +23,9 @@ createServer(async (req, res) => {
   const response = await handle(request, store);
   res.writeHead(response.status, Object.fromEntries(response.headers));
   res.end(await response.text());
-  console.log(`${req.method} ${req.url} -> ${response.status} (${store.rows.size} rows)`);
-}).listen(port, "127.0.0.1", () => console.log(`RustCord registry (dev) on http://127.0.0.1:${port}`));
+  console.log(
+    `${req.method} ${req.url} -> ${response.status} (${store.rows.size} rows)`,
+  );
+}).listen(port, "127.0.0.1", () =>
+  console.log(`RustCord registry (dev) on http://127.0.0.1:${port}`),
+);
