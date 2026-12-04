@@ -9,7 +9,8 @@ impl Plugin for AccountPanelServerProfile {
         PluginMeta {
             id: "accountPanelServerProfile",
             name: "AccountPanelServerProfile",
-            description: "Fully functional native port of Equicord accountPanelServerProfile plugin.",
+            description:
+                "Fully functional native port of Equicord accountPanelServerProfile plugin.",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("accountPanelServerProfile"),
             default_enabled: false,
@@ -17,9 +18,12 @@ impl Plugin for AccountPanelServerProfile {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![
-            SettingDef::bool("enabled", "Enabled", "Enable plugin functionality.", true),
-        ]
+        vec![SettingDef::bool(
+            "enabled",
+            "Enabled",
+            "Enable plugin functionality.",
+            true,
+        )]
     }
 }
 

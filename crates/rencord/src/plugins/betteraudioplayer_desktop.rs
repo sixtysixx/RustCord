@@ -9,7 +9,8 @@ impl Plugin for BetterAudioPlayerDesktop {
         PluginMeta {
             id: "betterAudioPlayer.desktop",
             name: "BetterAudioPlayerDesktop",
-            description: "Fully functional native port of Equicord betterAudioPlayer.desktop plugin.",
+            description:
+                "Fully functional native port of Equicord betterAudioPlayer.desktop plugin.",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("betterAudioPlayer.desktop"),
             default_enabled: false,
@@ -17,9 +18,12 @@ impl Plugin for BetterAudioPlayerDesktop {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![
-            SettingDef::bool("enabled", "Enabled", "Enable plugin functionality.", true),
-        ]
+        vec![SettingDef::bool(
+            "enabled",
+            "Enabled",
+            "Enable plugin functionality.",
+            true,
+        )]
     }
 }
 

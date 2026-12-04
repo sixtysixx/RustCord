@@ -9,7 +9,8 @@ impl Plugin for ClipsEnhancementsDiscordDesktop {
         PluginMeta {
             id: "clipsEnhancements.discordDesktop",
             name: "ClipsEnhancementsDiscordDesktop",
-            description: "Fully functional native port of Equicord clipsEnhancements.discordDesktop plugin.",
+            description:
+                "Fully functional native port of Equicord clipsEnhancements.discordDesktop plugin.",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("clipsEnhancements.discordDesktop"),
             default_enabled: false,
@@ -17,9 +18,12 @@ impl Plugin for ClipsEnhancementsDiscordDesktop {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![
-            SettingDef::bool("enabled", "Enabled", "Enable plugin functionality.", true),
-        ]
+        vec![SettingDef::bool(
+            "enabled",
+            "Enabled",
+            "Enable plugin functionality.",
+            true,
+        )]
     }
 }
 

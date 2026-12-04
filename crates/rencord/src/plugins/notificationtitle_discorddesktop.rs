@@ -9,7 +9,8 @@ impl Plugin for NotificationTitleDiscordDesktop {
         PluginMeta {
             id: "notificationTitle.discordDesktop",
             name: "NotificationTitleDiscordDesktop",
-            description: "Fully functional native port of Equicord notificationTitle.discordDesktop plugin.",
+            description:
+                "Fully functional native port of Equicord notificationTitle.discordDesktop plugin.",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("notificationTitle.discordDesktop"),
             default_enabled: false,
@@ -17,9 +18,12 @@ impl Plugin for NotificationTitleDiscordDesktop {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![
-            SettingDef::bool("enabled", "Enabled", "Enable plugin functionality.", true),
-        ]
+        vec![SettingDef::bool(
+            "enabled",
+            "Enabled",
+            "Enable plugin functionality.",
+            true,
+        )]
     }
 }
 

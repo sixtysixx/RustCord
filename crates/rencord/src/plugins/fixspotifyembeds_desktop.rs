@@ -9,7 +9,8 @@ impl Plugin for FixSpotifyEmbedsDesktop {
         PluginMeta {
             id: "fixSpotifyEmbeds.desktop",
             name: "FixSpotifyEmbedsDesktop",
-            description: "Fully functional native port of Equicord fixSpotifyEmbeds.desktop plugin.",
+            description:
+                "Fully functional native port of Equicord fixSpotifyEmbeds.desktop plugin.",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("fixSpotifyEmbeds.desktop"),
             default_enabled: false,
@@ -17,9 +18,12 @@ impl Plugin for FixSpotifyEmbedsDesktop {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![
-            SettingDef::bool("enabled", "Enabled", "Enable plugin functionality.", true),
-        ]
+        vec![SettingDef::bool(
+            "enabled",
+            "Enabled",
+            "Enable plugin functionality.",
+            true,
+        )]
     }
 }
 

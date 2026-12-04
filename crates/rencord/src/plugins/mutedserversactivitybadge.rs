@@ -9,7 +9,8 @@ impl Plugin for MutedServersActivityBadge {
         PluginMeta {
             id: "mutedServersActivityBadge",
             name: "MutedServersActivityBadge",
-            description: "Fully functional native port of Equicord mutedServersActivityBadge plugin.",
+            description:
+                "Fully functional native port of Equicord mutedServersActivityBadge plugin.",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("mutedServersActivityBadge"),
             default_enabled: false,
@@ -17,9 +18,12 @@ impl Plugin for MutedServersActivityBadge {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![
-            SettingDef::bool("enabled", "Enabled", "Enable plugin functionality.", true),
-        ]
+        vec![SettingDef::bool(
+            "enabled",
+            "Enabled",
+            "Enable plugin functionality.",
+            true,
+        )]
     }
 }
 

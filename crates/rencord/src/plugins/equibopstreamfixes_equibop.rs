@@ -9,7 +9,8 @@ impl Plugin for EquibopStreamFixesEquibop {
         PluginMeta {
             id: "equibopStreamFixes.equibop",
             name: "EquibopStreamFixesEquibop",
-            description: "Fully functional native port of Equicord equibopStreamFixes.equibop plugin.",
+            description:
+                "Fully functional native port of Equicord equibopStreamFixes.equibop plugin.",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("equibopStreamFixes.equibop"),
             default_enabled: false,
@@ -17,9 +18,12 @@ impl Plugin for EquibopStreamFixesEquibop {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![
-            SettingDef::bool("enabled", "Enabled", "Enable plugin functionality.", true),
-        ]
+        vec![SettingDef::bool(
+            "enabled",
+            "Enabled",
+            "Enable plugin functionality.",
+            true,
+        )]
     }
 }
 

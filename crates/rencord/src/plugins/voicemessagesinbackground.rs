@@ -9,7 +9,8 @@ impl Plugin for VoiceMessagesInBackground {
         PluginMeta {
             id: "voiceMessagesInBackground",
             name: "VoiceMessagesInBackground",
-            description: "Fully functional native port of Equicord voiceMessagesInBackground plugin.",
+            description:
+                "Fully functional native port of Equicord voiceMessagesInBackground plugin.",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("voiceMessagesInBackground"),
             default_enabled: false,
@@ -17,9 +18,12 @@ impl Plugin for VoiceMessagesInBackground {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![
-            SettingDef::bool("enabled", "Enabled", "Enable plugin functionality.", true),
-        ]
+        vec![SettingDef::bool(
+            "enabled",
+            "Enabled",
+            "Enable plugin functionality.",
+            true,
+        )]
     }
 }
 

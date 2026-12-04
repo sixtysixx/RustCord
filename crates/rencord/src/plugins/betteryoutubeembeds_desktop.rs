@@ -9,7 +9,8 @@ impl Plugin for BetterYoutubeEmbedsDesktop {
         PluginMeta {
             id: "betterYoutubeEmbeds.desktop",
             name: "BetterYoutubeEmbedsDesktop",
-            description: "Fully functional native port of Equicord betterYoutubeEmbeds.desktop plugin.",
+            description:
+                "Fully functional native port of Equicord betterYoutubeEmbeds.desktop plugin.",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("betterYoutubeEmbeds.desktop"),
             default_enabled: false,
@@ -17,9 +18,12 @@ impl Plugin for BetterYoutubeEmbedsDesktop {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![
-            SettingDef::bool("enabled", "Enabled", "Enable plugin functionality.", true),
-        ]
+        vec![SettingDef::bool(
+            "enabled",
+            "Enabled",
+            "Enable plugin functionality.",
+            true,
+        )]
     }
 }
 

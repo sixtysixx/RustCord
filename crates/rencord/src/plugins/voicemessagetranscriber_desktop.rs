@@ -9,7 +9,8 @@ impl Plugin for VoiceMessageTranscriberDesktop {
         PluginMeta {
             id: "voiceMessageTranscriber.desktop",
             name: "VoiceMessageTranscriberDesktop",
-            description: "Fully functional native port of Equicord voiceMessageTranscriber.desktop plugin.",
+            description:
+                "Fully functional native port of Equicord voiceMessageTranscriber.desktop plugin.",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("voiceMessageTranscriber.desktop"),
             default_enabled: false,
@@ -17,9 +18,12 @@ impl Plugin for VoiceMessageTranscriberDesktop {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![
-            SettingDef::bool("enabled", "Enabled", "Enable plugin functionality.", true),
-        ]
+        vec![SettingDef::bool(
+            "enabled",
+            "Enabled",
+            "Enable plugin functionality.",
+            true,
+        )]
     }
 }
 

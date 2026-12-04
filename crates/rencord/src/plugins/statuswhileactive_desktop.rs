@@ -9,7 +9,8 @@ impl Plugin for StatusWhileActiveDesktop {
         PluginMeta {
             id: "statusWhileActive.desktop",
             name: "StatusWhileActiveDesktop",
-            description: "Fully functional native port of Equicord statusWhileActive.desktop plugin.",
+            description:
+                "Fully functional native port of Equicord statusWhileActive.desktop plugin.",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("statusWhileActive.desktop"),
             default_enabled: false,
@@ -17,9 +18,12 @@ impl Plugin for StatusWhileActiveDesktop {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![
-            SettingDef::bool("enabled", "Enabled", "Enable plugin functionality.", true),
-        ]
+        vec![SettingDef::bool(
+            "enabled",
+            "Enabled",
+            "Enable plugin functionality.",
+            true,
+        )]
     }
 }
 
