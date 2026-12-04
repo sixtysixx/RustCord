@@ -12,5 +12,9 @@ pub use message_select::MessageSelect;
 use crate::Plugin;
 
 pub fn builtin() -> Vec<Box<dyn Plugin>> {
-    vec![Box::new(MessageLogger), Box::new(ClearUrls), Box::new(MessageSelect)]
+    vec![
+        Box::new(MessageLogger::default()),
+        Box::new(ClearUrls),
+        Box::new(MessageSelect),
+    ]
 }

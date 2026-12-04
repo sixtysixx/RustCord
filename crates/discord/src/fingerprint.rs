@@ -57,7 +57,11 @@ static LIVE_BUILD: AtomicU64 = AtomicU64::new(0);
 /// Windows) when it's newer than [`CHROME_MAJOR`]. Call at startup, before
 /// the first request: the identity must not change mid-session.
 pub fn set_chrome_version(version: &str) {
-    let major = version.split('.').next().and_then(|m| m.parse::<u32>().ok()).unwrap_or(0);
+    let major = version
+        .split('.')
+        .next()
+        .and_then(|m| m.parse::<u32>().ok())
+        .unwrap_or(0);
     // A major version every 4 weeks; anything far ahead is garbage.
     if major > CHROME_MAJOR && major < CHROME_MAJOR + 40 {
         LIVE_CHROME.store(major, Ordering::Relaxed);
@@ -199,9 +203,12 @@ pub async fn fetch_client_build_number() -> anyhow::Result<u64> {
         async move { anyhow::Ok(req.send().await?.error_for_status()?.text().await?) }
     };
     let html = get("https://discord.com/app".into()).await?;
-    let script = asset_path(&html, "sentry.").ok_or_else(|| anyhow::anyhow!("the app page names no build-info script"))?;
+    let script = asset_path(&html, "sentry.")
+        .ok_or_else(|| anyhow::anyhow!("the app page names no build-info script"))?;
     let js = get(format!("https://discord.com{script}")).await?;
-    build_number_in(&js).filter(|b| plausible_build(*b)).ok_or_else(|| anyhow::anyhow!("no build number in {script}"))
+    build_number_in(&js)
+        .filter(|b| plausible_build(*b))
+        .ok_or_else(|| anyhow::anyhow!("no build number in {script}"))
 }
 
 /// `/assets/<prefix><hash>.js` as the app page names it.
@@ -209,7 +216,9 @@ fn asset_path<'a>(html: &'a str, prefix: &str) -> Option<&'a str> {
     let start = html.find(&format!("\"/assets/{prefix}"))? + 1;
     let len = html[start..].find('"')?;
     let path = &html[start..start + len];
-    let clean = path.bytes().all(|b| b.is_ascii_alphanumeric() || b"/._-".contains(&b));
+    let clean = path
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b"/._-".contains(&b));
     (clean && path.ends_with(".js")).then_some(path)
 }
 
@@ -233,7 +242,8 @@ mod tests {
         assert!(user_agent().contains(&browser_version()));
         assert_eq!(p["client_build_number"], client_build_number());
         // The header is the same object, base64.
-        let decoded: serde_json::Value = serde_json::from_slice(&STANDARD.decode(super_properties()).unwrap()).unwrap();
+        let decoded: serde_json::Value =
+            serde_json::from_slice(&STANDARD.decode(super_properties()).unwrap()).unwrap();
         assert_eq!(decoded, p);
         // Integrity fields are the web client's to send, not ours to make up.
         for forged in ["has_client_mods", "launch_signature", "client_launch_id"] {
@@ -244,8 +254,14 @@ mod tests {
     #[test]
     fn the_build_number_is_read_from_the_app_page() {
         let html = r#"<script src="/assets/fast-connect.2acbe61f.js"></script><script defer src="/assets/sentry.f0c1db4720a1a128.js"></script>"#;
-        assert_eq!(asset_path(html, "sentry."), Some("/assets/sentry.f0c1db4720a1a128.js"));
-        assert_eq!(asset_path(r#"src="/assets/sentry.x.js?a=<b>""#, "sentry."), None);
+        assert_eq!(
+            asset_path(html, "sentry."),
+            Some("/assets/sentry.f0c1db4720a1a128.js")
+        );
+        assert_eq!(
+            asset_path(r#"src="/assets/sentry.x.js?a=<b>""#, "sentry."),
+            None
+        );
         let js = r#"allowUrls:[/discord\.com/,/betterdiscord:\/\//]}),a.NA("buildNumber","685495"),a.NA("builtAt",String("1796285950288"#;
         assert_eq!(build_number_in(js), Some(685_495));
         assert!(plausible_build(CLIENT_BUILD_NUMBER + 1));

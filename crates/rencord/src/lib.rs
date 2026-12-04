@@ -154,8 +154,16 @@ pub struct Rencord {
 impl Entry {
     /// Run one of the plugin's hooks. A plugin that panics is disabled
     /// instead of taking the client down, and the hook gives `fallback`.
-    fn guarded<R>(&mut self, me: Option<Id>, fallback: R, f: impl FnOnce(&mut dyn Plugin, &Cx) -> R) -> R {
-        let cx = Cx { me, settings: &self.settings };
+    fn guarded<R>(
+        &mut self,
+        me: Option<Id>,
+        fallback: R,
+        f: impl FnOnce(&mut dyn Plugin, &Cx) -> R,
+    ) -> R {
+        let cx = Cx {
+            me,
+            settings: &self.settings,
+        };
         let plugin = self.plugin.as_mut();
         match catch_unwind(AssertUnwindSafe(|| f(plugin, &cx))) {
             Ok(r) => r,
@@ -196,7 +204,12 @@ impl Rencord {
             })
             .collect();
 
-        let mut r = Self { entries, path, me: None, theme: file.theme };
+        let mut r = Self {
+            entries,
+            path,
+            me: None,
+            theme: file.theme,
+        };
         let me = r.me;
         for e in r.entries.iter_mut().filter(|e| e.enabled) {
             e.guarded(me, (), |p, cx| p.start(cx));
@@ -213,7 +226,10 @@ impl Rencord {
                 .map(|e| {
                     (
                         e.meta.id.to_string(),
-                        PluginConfig { enabled: e.enabled, settings: e.settings.values().clone() },
+                        PluginConfig {
+                            enabled: e.enabled,
+                            settings: e.settings.values().clone(),
+                        },
                     )
                 })
                 .collect(),
@@ -248,7 +264,9 @@ impl Rencord {
 
     pub fn set_enabled(&mut self, index: usize, enabled: bool) {
         let me = self.me;
-        let Some(e) = self.entries.get_mut(index) else { return };
+        let Some(e) = self.entries.get_mut(index) else {
+            return;
+        };
         if e.enabled == enabled {
             return;
         }
@@ -329,7 +347,10 @@ impl Rencord {
             .enumerate()
             .filter(|(_, e)| e.enabled)
             .flat_map(|(i, e)| {
-                let cx = Cx { me, settings: &e.settings };
+                let cx = Cx {
+                    me,
+                    settings: &e.settings,
+                };
                 // (A menu is drawn from `&self`: a plugin that panics here
                 // just offers nothing, and is disabled by its next hook.)
                 catch_unwind(AssertUnwindSafe(|| e.plugin.message_actions(&cx, msg)))
@@ -340,10 +361,17 @@ impl Rencord {
             .collect()
     }
 
-    pub fn run_message_action(&mut self, index: usize, action: &str, msg: &mut Message) -> ActionOutcome {
+    pub fn run_message_action(
+        &mut self,
+        index: usize,
+        action: &str,
+        msg: &mut Message,
+    ) -> ActionOutcome {
         let me = self.me;
         match self.entries.get_mut(index) {
-            Some(e) if e.enabled => e.guarded(me, ActionOutcome::Nothing, |p, cx| p.run_message_action(cx, action, msg)),
+            Some(e) if e.enabled => e.guarded(me, ActionOutcome::Nothing, |p, cx| {
+                p.run_message_action(cx, action, msg)
+            }),
             _ => ActionOutcome::Nothing,
         }
     }

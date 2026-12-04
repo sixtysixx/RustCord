@@ -56,10 +56,14 @@ fn fit(w: usize, h: usize, rgba: Vec<u8>) -> ColorImage {
     if scale >= 1.0 {
         return ColorImage::from_rgba_unmultiplied([w, h], &rgba);
     }
-    let (nw, nh) = (((w as f32 * scale) as u32).max(1), ((h as f32 * scale) as u32).max(1));
+    let (nw, nh) = (
+        ((w as f32 * scale) as u32).max(1),
+        ((h as f32 * scale) as u32).max(1),
+    );
     match image::RgbaImage::from_raw(w as u32, h as u32, rgba) {
         Some(img) => {
-            let small = image::imageops::resize(&img, nw, nh, image::imageops::FilterType::Triangle);
+            let small =
+                image::imageops::resize(&img, nw, nh, image::imageops::FilterType::Triangle);
             ColorImage::from_rgba_unmultiplied([nw as usize, nh as usize], small.as_raw())
         }
         None => ColorImage::new([1, 1], egui::Color32::BLACK),
@@ -68,45 +72,80 @@ fn fit(w: usize, h: usize, rgba: Vec<u8>) -> ColorImage {
 
 impl QuestVideo {
     /// Start downloading and playing `url` (from `start_at` seconds).
-    pub fn start(ctx: &egui::Context, quest: Id, title: String, url: String, target: f64, start_at: f64, size: (u32, u32)) -> Self {
-        let shared = Arc::new(Mutex::new(Shared { loading: true, position: start_at, ..Default::default() }));
+    pub fn start(
+        ctx: &egui::Context,
+        quest: Id,
+        title: String,
+        url: String,
+        target: f64,
+        start_at: f64,
+        size: (u32, u32),
+    ) -> Self {
+        let shared = Arc::new(Mutex::new(Shared {
+            loading: true,
+            position: start_at,
+            ..Default::default()
+        }));
         let stop = Arc::new(AtomicBool::new(false));
         let (sh, st, ctx2) = (shared.clone(), stop.clone(), ctx.clone());
-        let _ = std::thread::Builder::new().name("rustcord-quest-video".into()).spawn(move || {
-            let fail = |e: String| {
-                if let Ok(mut s) = sh.lock() {
-                    s.error = Some(e);
-                    s.loading = false;
-                }
-                ctx2.request_repaint();
-            };
-            // Download (the clips are a few tens of MB).
-            let bytes = match tokio::runtime::Builder::new_current_thread().enable_all().build() {
-                Ok(rt) => rt.block_on(async {
-                    let r = reqwest::get(&url).await.and_then(|r| r.error_for_status());
-                    match r {
-                        Ok(r) => r.bytes().await.map_err(|e| e.to_string()),
-                        Err(e) => Err(e.to_string()),
+        let _ = std::thread::Builder::new()
+            .name("rustcord-quest-video".into())
+            .spawn(move || {
+                let fail = |e: String| {
+                    if let Ok(mut s) = sh.lock() {
+                        s.error = Some(e);
+                        s.loading = false;
                     }
-                }),
-                Err(e) => Err(e.to_string()),
-            };
-            let bytes = match bytes {
-                Ok(b) => b,
-                Err(e) => return fail(format!("Couldn't download the video: {e}")),
-            };
-            if st.load(Ordering::Relaxed) {
-                return;
-            }
-            play(&bytes, start_at, &sh, &st, &ctx2).unwrap_or_else(fail);
-        });
-        Self { quest, title, target, shared, stop, texture: None, reported: start_at, completed: false, size, report: true, plain: false }
+                    ctx2.request_repaint();
+                };
+                // Download (the clips are a few tens of MB).
+                let bytes = match tokio::runtime::Builder::new_current_thread()
+                    .enable_all()
+                    .build()
+                {
+                    Ok(rt) => rt.block_on(async {
+                        let r = reqwest::get(&url).await.and_then(|r| r.error_for_status());
+                        match r {
+                            Ok(r) => r.bytes().await.map_err(|e| e.to_string()),
+                            Err(e) => Err(e.to_string()),
+                        }
+                    }),
+                    Err(e) => Err(e.to_string()),
+                };
+                let bytes = match bytes {
+                    Ok(b) => b,
+                    Err(e) => return fail(format!("Couldn't download the video: {e}")),
+                };
+                if st.load(Ordering::Relaxed) {
+                    return;
+                }
+                play(&bytes, start_at, &sh, &st, &ctx2).unwrap_or_else(fail);
+            });
+        Self {
+            quest,
+            title,
+            target,
+            shared,
+            stop,
+            texture: None,
+            reported: start_at,
+            completed: false,
+            size,
+            report: true,
+            plain: false,
+        }
     }
 }
 
 /// Decode at real speed, skipping what was already watched.
 #[cfg(windows)]
-fn play(bytes: &[u8], start_at: f64, shared: &Arc<Mutex<Shared>>, stop: &Arc<AtomicBool>, ctx: &egui::Context) -> Result<(), String> {
+fn play(
+    bytes: &[u8],
+    start_at: f64,
+    shared: &Arc<Mutex<Shared>>,
+    stop: &Arc<AtomicBool>,
+    ctx: &egui::Context,
+) -> Result<(), String> {
     let mut clock: Option<(std::time::Instant, f64)> = None;
     crate::video::mp4_frames(bytes, &fit, &mut |ts, img| {
         if stop.load(Ordering::Relaxed) {
@@ -140,6 +179,12 @@ fn play(bytes: &[u8], start_at: f64, shared: &Arc<Mutex<Shared>>, stop: &Arc<Ato
 }
 
 #[cfg(not(windows))]
-fn play(_: &[u8], _: f64, _: &Arc<Mutex<Shared>>, _: &Arc<AtomicBool>, _: &egui::Context) -> Result<(), String> {
+fn play(
+    _: &[u8],
+    _: f64,
+    _: &Arc<Mutex<Shared>>,
+    _: &Arc<AtomicBool>,
+    _: &egui::Context,
+) -> Result<(), String> {
     Err("Video quests play on Windows only for now.".into())
 }

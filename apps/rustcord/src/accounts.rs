@@ -33,7 +33,13 @@ pub struct Account {
 impl Account {
     /// As a `User`, for the shared avatar and name helpers.
     pub fn user(&self) -> User {
-        User { id: self.id, username: self.username.clone(), global_name: self.global_name.clone(), avatar: self.avatar.clone(), ..Default::default() }
+        User {
+            id: self.id,
+            username: self.username.clone(),
+            global_name: self.global_name.clone(),
+            avatar: self.avatar.clone(),
+            ..Default::default()
+        }
     }
 }
 
@@ -46,7 +52,8 @@ pub struct Saved {
 }
 
 pub fn config_dir() -> Option<PathBuf> {
-    directories::ProjectDirs::from("dev", "RustCord", "RustCord").map(|d| d.config_dir().to_path_buf())
+    directories::ProjectDirs::from("dev", "RustCord", "RustCord")
+        .map(|d| d.config_dir().to_path_buf())
 }
 
 /// The account's own config folder (its place in the app, its last status).
@@ -59,11 +66,18 @@ pub fn config_folder(id: Id) -> Option<PathBuf> {
 /// working, then forget it here. Gives each 10 seconds; offline, the logins
 /// are still deleted from this PC.
 pub fn log_out_all() {
-    let Ok(rt) = tokio::runtime::Builder::new_current_thread().enable_all().build() else { return };
+    let Ok(rt) = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+    else {
+        return;
+    };
     let mut saved = Saved::load();
     for (id, token) in saved.all_logins() {
         let http = discord::Http::new(Some(token));
-        let _ = rt.block_on(async { tokio::time::timeout(std::time::Duration::from_secs(10), http.logout()).await });
+        let _ = rt.block_on(async {
+            tokio::time::timeout(std::time::Duration::from_secs(10), http.logout()).await
+        });
         match id {
             Some(id) => saved.forget(id),
             None => {
@@ -89,7 +103,10 @@ pub fn token(id: Id) -> Option<String> {
 }
 
 fn store_token(id: Id, token: &str) {
-    if let Err(e) = entry(&entry_name(id)).ok_or(keyring::Error::NoEntry).and_then(|e| e.set_password(token)) {
+    if let Err(e) = entry(&entry_name(id))
+        .ok_or(keyring::Error::NoEntry)
+        .and_then(|e| e.set_password(token))
+    {
         log::warn!("accounts: couldn't keep the login in the OS credential store: {e}");
     }
 }
@@ -97,8 +114,13 @@ fn store_token(id: Id, token: &str) {
 /// Whose a token is: Discord's user tokens start with the account's ID in base64.
 pub fn token_user(token: &str) -> Option<Id> {
     let first = token.split('.').next()?;
-    let engines = [base64::engine::general_purpose::STANDARD_NO_PAD, base64::engine::general_purpose::URL_SAFE_NO_PAD];
-    let bytes = engines.iter().find_map(|e| e.decode(first.trim_end_matches('=')).ok())?;
+    let engines = [
+        base64::engine::general_purpose::STANDARD_NO_PAD,
+        base64::engine::general_purpose::URL_SAFE_NO_PAD,
+    ];
+    let bytes = engines
+        .iter()
+        .find_map(|e| e.decode(first.trim_end_matches('=')).ok())?;
     std::str::from_utf8(&bytes).ok()?.parse().ok().map(Id)
 }
 
@@ -106,7 +128,9 @@ impl Saved {
     /// The saved accounts. The first run after an update from a version with a
     /// single login takes that login over (see [`Saved::adopt_legacy`]).
     pub fn load() -> Self {
-        let Some(dir) = config_dir() else { return Self::default() };
+        let Some(dir) = config_dir() else {
+            return Self::default();
+        };
         match std::fs::read(dir.join(FILE)) {
             Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_default(),
             Err(_) => Self::adopt_legacy(),
@@ -118,7 +142,9 @@ impl Saved {
     /// (it is removed when the account logs out).
     fn adopt_legacy() -> Self {
         let mut saved = Self::default();
-        let Some(token) = entry(LEGACY_ENTRY).and_then(|e| e.get_password().ok()) else { return saved };
+        let Some(token) = entry(LEGACY_ENTRY).and_then(|e| e.get_password().ok()) else {
+            return saved;
+        };
         let Some(id) = token_user(&token) else {
             log::warn!("accounts: the saved login isn't in a known form; log in again");
             return saved;
@@ -131,7 +157,10 @@ impl Saved {
             }
         }
         crate::cache::adopt_legacy(id);
-        saved.list.push(Account { id, ..Default::default() });
+        saved.list.push(Account {
+            id,
+            ..Default::default()
+        });
         saved.active = Some(id);
         saved.save();
         log::info!("accounts: took over the saved login");
@@ -161,7 +190,10 @@ impl Saved {
     pub fn add(&mut self, id: Id, token: &str) {
         store_token(id, token);
         if self.get(id).is_none() {
-            self.list.push(Account { id, ..Default::default() });
+            self.list.push(Account {
+                id,
+                ..Default::default()
+            });
         }
         self.active = Some(id);
         self.save();
@@ -176,7 +208,9 @@ impl Saved {
 
     /// Keep the switcher's names and avatar as READY has them now.
     pub fn update(&mut self, me: &User) {
-        let Some(a) = self.list.iter_mut().find(|a| a.id == me.id) else { return };
+        let Some(a) = self.list.iter_mut().find(|a| a.id == me.id) else {
+            return;
+        };
         if a.username != me.username || a.global_name != me.global_name || a.avatar != me.avatar {
             a.username = me.username.clone();
             a.global_name = me.global_name.clone();
@@ -187,7 +221,11 @@ impl Saved {
 
     /// Every saved account, plus a single-login version's login if one is left.
     fn all_logins(&self) -> Vec<(Option<Id>, String)> {
-        let mut out: Vec<(Option<Id>, String)> = self.list.iter().filter_map(|a| token(a.id).map(|t| (Some(a.id), t))).collect();
+        let mut out: Vec<(Option<Id>, String)> = self
+            .list
+            .iter()
+            .filter_map(|a| token(a.id).map(|t| (Some(a.id), t)))
+            .collect();
         if let Some(t) = entry(LEGACY_ENTRY).and_then(|e| e.get_password().ok()) {
             out.push((None, t));
         }
@@ -225,7 +263,10 @@ mod tests {
     fn a_token_names_its_account() {
         let id = "123456789012345678";
         let first = base64::engine::general_purpose::STANDARD_NO_PAD.encode(id);
-        assert_eq!(token_user(&format!("{first}.Gx1y2z.signature")), Some(Id(123456789012345678)));
+        assert_eq!(
+            token_user(&format!("{first}.Gx1y2z.signature")),
+            Some(Id(123456789012345678))
+        );
         assert_eq!(token_user("not-a-token"), None);
         assert_eq!(token_user(""), None);
     }

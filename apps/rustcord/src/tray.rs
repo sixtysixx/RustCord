@@ -23,7 +23,10 @@ pub enum TrayAction {
 }
 
 #[cfg(windows)]
-pub use win::{is_foreground, notify, remove, round_corners, set_badge, set_window_icons, start, system_animations, system_high_contrast, system_light_theme, take_keyboard_focus};
+pub use win::{
+    is_foreground, notify, remove, round_corners, set_badge, set_window_icons, start,
+    system_animations, system_high_contrast, system_light_theme, take_keyboard_focus,
+};
 
 #[cfg(not(windows))]
 pub fn start(_: eframe::egui::Context) -> Option<Receiver<TrayAction>> {
@@ -53,13 +56,17 @@ pub fn set_badge(_: isize, badge: Badge) {
     use objc2_app_kit::NSApplication;
     use objc2_foundation::NSString;
     // The Dock is reached from the main thread, which the UI runs on.
-    let Some(mtm) = objc2::MainThreadMarker::new() else { return };
+    let Some(mtm) = objc2::MainThreadMarker::new() else {
+        return;
+    };
     let label = match badge {
         Badge::None => None,
         Badge::Dot => Some(NSString::from_str("•")),
         Badge::Count(n) => Some(NSString::from_str(&n.to_string())),
     };
-    NSApplication::sharedApplication(mtm).dockTile().setBadgeLabel(label.as_deref());
+    NSApplication::sharedApplication(mtm)
+        .dockTile()
+        .setBadgeLabel(label.as_deref());
 }
 #[cfg(not(windows))]
 pub fn system_animations() -> bool {
@@ -92,7 +99,10 @@ mod win {
     use std::sync::{Mutex, OnceLock};
     use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
     use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
-    use windows_sys::Win32::UI::Shell::{Shell_NotifyIconW, NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIIF_NOSOUND, NIIF_USER, NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW};
+    use windows_sys::Win32::UI::Shell::{
+        Shell_NotifyIconW, NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIIF_NOSOUND, NIIF_USER,
+        NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW,
+    };
     use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
     const WM_TRAY: u32 = WM_APP + 1;
@@ -125,7 +135,10 @@ mod win {
         let (tx, rx) = std::sync::mpsc::channel();
         TX.set(Mutex::new(tx)).ok()?;
         let _ = CTX.set(ctx);
-        std::thread::Builder::new().name("rustcord-tray".into()).spawn(|| unsafe { run() }).ok()?;
+        std::thread::Builder::new()
+            .name("rustcord-tray".into())
+            .spawn(|| unsafe { run() })
+            .ok()?;
         Some(rx)
     }
 
@@ -168,7 +181,12 @@ mod win {
     pub fn system_animations() -> bool {
         let mut on: i32 = 1;
         unsafe {
-            SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &mut on as *mut i32 as *mut core::ffi::c_void, 0);
+            SystemParametersInfoW(
+                SPI_GETCLIENTAREAANIMATION,
+                0,
+                &mut on as *mut i32 as *mut core::ffi::c_void,
+                0,
+            );
         }
         on != 0
     }
@@ -182,20 +200,43 @@ mod win {
             flags: u32,
             scheme: *mut u16,
         }
-        let mut hc = HighContrast { size: std::mem::size_of::<HighContrast>() as u32, flags: 0, scheme: std::ptr::null_mut() };
+        let mut hc = HighContrast {
+            size: std::mem::size_of::<HighContrast>() as u32,
+            flags: 0,
+            scheme: std::ptr::null_mut(),
+        };
         // SPI_GETHIGHCONTRAST = 0x42, HCF_HIGHCONTRASTON = 1.
-        let ok = unsafe { SystemParametersInfoW(0x42, hc.size, &mut hc as *mut HighContrast as *mut core::ffi::c_void, 0) };
+        let ok = unsafe {
+            SystemParametersInfoW(
+                0x42,
+                hc.size,
+                &mut hc as *mut HighContrast as *mut core::ffi::c_void,
+                0,
+            )
+        };
         ok != 0 && hc.flags & 1 != 0
     }
 
     /// Windows' app mode is Light (Settings → Personalisation → Colours).
     pub fn system_light_theme() -> bool {
-        use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
+        use windows_sys::Win32::System::Registry::{
+            RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD,
+        };
         let key = wide("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize");
         let name = wide("AppsUseLightTheme");
         let mut value: u32 = 0;
         let mut size = 4u32;
-        let ok = unsafe { RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), RRF_RT_REG_DWORD, std::ptr::null_mut(), &mut value as *mut u32 as *mut core::ffi::c_void, &mut size) };
+        let ok = unsafe {
+            RegGetValueW(
+                HKEY_CURRENT_USER,
+                key.as_ptr(),
+                name.as_ptr(),
+                RRF_RT_REG_DWORD,
+                std::ptr::null_mut(),
+                &mut value as *mut u32 as *mut core::ffi::c_void,
+                &mut size,
+            )
+        };
         ok == 0 && value != 0
     }
 
@@ -235,18 +276,23 @@ mod win {
             }
             px[i + 3] = (out * 255.0).round() as u8;
         };
-        let disc = |put: &mut dyn FnMut(usize, usize, [u8; 3], f32), radius: f32, color: [u8; 3]| {
-            for y in 0..N {
-                for x in 0..N {
-                    let d = ((x as f32 - 15.5).powi(2) + (y as f32 - 15.5).powi(2)).sqrt();
-                    put(x, y, color, radius + 0.5 - d);
+        let disc =
+            |put: &mut dyn FnMut(usize, usize, [u8; 3], f32), radius: f32, color: [u8; 3]| {
+                for y in 0..N {
+                    for x in 0..N {
+                        let d = ((x as f32 - 15.5).powi(2) + (y as f32 - 15.5).powi(2)).sqrt();
+                        put(x, y, color, radius + 0.5 - d);
+                    }
                 }
-            }
-        };
+            };
         disc(&mut put, 15.0, [0xf2, 0x3f, 0x43]);
         match badge {
             super::Badge::Count(n) => {
-                let glyphs: Vec<usize> = if n > 9 { vec![9, 10] } else { vec![n.max(1) as usize] };
+                let glyphs: Vec<usize> = if n > 9 {
+                    vec![9, 10]
+                } else {
+                    vec![n.max(1) as usize]
+                };
                 let scale = if glyphs.len() > 1 { 2 } else { 3 };
                 let w = glyphs.len() * 5 * scale + (glyphs.len() - 1) * scale;
                 let (x0, y0) = ((N - w) / 2, (N - 7 * scale) / 2);
@@ -256,7 +302,12 @@ mod win {
                             if bits & (0x10 >> col) != 0 {
                                 for dy in 0..scale {
                                     for dx in 0..scale {
-                                        put(x0 + gi * 6 * scale + col * scale + dx, y0 + row * scale + dy, [255, 255, 255], 1.0);
+                                        put(
+                                            x0 + gi * 6 * scale + col * scale + dx,
+                                            y0 + row * scale + dy,
+                                            [255, 255, 255],
+                                            1.0,
+                                        );
                                     }
                                 }
                             }
@@ -266,10 +317,28 @@ mod win {
             }
             _ => disc(&mut put, 6.0, [255, 255, 255]),
         }
-        let color = CreateBitmap(N as i32, N as i32, 1, 32, px.as_ptr() as *const core::ffi::c_void);
+        let color = CreateBitmap(
+            N as i32,
+            N as i32,
+            1,
+            32,
+            px.as_ptr() as *const core::ffi::c_void,
+        );
         let mask_bits = vec![0u8; N * N / 8];
-        let mask = CreateBitmap(N as i32, N as i32, 1, 1, mask_bits.as_ptr() as *const core::ffi::c_void);
-        let info = ICONINFO { fIcon: 1, xHotspot: 0, yHotspot: 0, hbmMask: mask, hbmColor: color };
+        let mask = CreateBitmap(
+            N as i32,
+            N as i32,
+            1,
+            1,
+            mask_bits.as_ptr() as *const core::ffi::c_void,
+        );
+        let info = ICONINFO {
+            fIcon: 1,
+            xHotspot: 0,
+            yHotspot: 0,
+            hbmMask: mask,
+            hbmColor: color,
+        };
         let icon = CreateIconIndirect(&info);
         DeleteObject(color as _);
         DeleteObject(mask as _);
@@ -288,7 +357,11 @@ mod win {
             unsafe {
                 let h = windows::Win32::Foundation::HWND(hwnd as *mut core::ffi::c_void);
                 if badge == super::Badge::None {
-                    let _ = tb.SetOverlayIcon(h, windows::Win32::UI::WindowsAndMessaging::HICON::default(), windows::core::PCWSTR::null());
+                    let _ = tb.SetOverlayIcon(
+                        h,
+                        windows::Win32::UI::WindowsAndMessaging::HICON::default(),
+                        windows::core::PCWSTR::null(),
+                    );
                     return;
                 }
                 let icon = badge_icon(badge);
@@ -296,7 +369,11 @@ mod win {
                     return;
                 }
                 let text = wide("Unread messages");
-                let _ = tb.SetOverlayIcon(h, windows::Win32::UI::WindowsAndMessaging::HICON(icon as *mut core::ffi::c_void), windows::core::PCWSTR(text.as_ptr()));
+                let _ = tb.SetOverlayIcon(
+                    h,
+                    windows::Win32::UI::WindowsAndMessaging::HICON(icon as *mut core::ffi::c_void),
+                    windows::core::PCWSTR(text.as_ptr()),
+                );
                 DestroyIcon(icon);
             }
         });
@@ -329,10 +406,17 @@ mod win {
 
     /// Windows 11 rounds a frameless window's corners only when asked.
     pub fn round_corners(hwnd: isize) {
-        use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND};
+        use windows_sys::Win32::Graphics::Dwm::{
+            DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
+        };
         let pref = DWMWCP_ROUND;
         unsafe {
-            DwmSetWindowAttribute(hwnd as HWND, DWMWA_WINDOW_CORNER_PREFERENCE as u32, &pref as *const _ as *const core::ffi::c_void, std::mem::size_of_val(&pref) as u32);
+            DwmSetWindowAttribute(
+                hwnd as HWND,
+                DWMWA_WINDOW_CORNER_PREFERENCE as u32,
+                &pref as *const _ as *const core::ffi::c_void,
+                std::mem::size_of_val(&pref) as u32,
+            );
         }
     }
 
@@ -342,8 +426,18 @@ mod win {
     pub fn set_window_icons(hwnd: isize) {
         unsafe {
             let hinst = GetModuleHandleW(std::ptr::null());
-            for (kind, cx, cy) in [(ICON_BIG, SM_CXICON, SM_CYICON), (ICON_SMALL, SM_CXSMICON, SM_CYSMICON)] {
-                let icon = LoadImageW(hinst, 1 as *const u16, IMAGE_ICON, GetSystemMetrics(cx), GetSystemMetrics(cy), LR_DEFAULTCOLOR);
+            for (kind, cx, cy) in [
+                (ICON_BIG, SM_CXICON, SM_CYICON),
+                (ICON_SMALL, SM_CXSMICON, SM_CYSMICON),
+            ] {
+                let icon = LoadImageW(
+                    hinst,
+                    1 as *const u16,
+                    IMAGE_ICON,
+                    GetSystemMetrics(cx),
+                    GetSystemMetrics(cy),
+                    LR_DEFAULTCOLOR,
+                );
                 if !icon.is_null() {
                     SendMessageW(hwnd as HWND, WM_SETICON, kind as WPARAM, icon as LPARAM);
                 }
@@ -362,7 +456,14 @@ mod win {
     unsafe fn add_icon(hwnd: HWND) {
         let hinst = GetModuleHandleW(std::ptr::null());
         // The exe's icon (rustcord.rc: resource 1), at the small-icon size.
-        let icon = LoadImageW(hinst, 1 as *const u16, IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR);
+        let icon = LoadImageW(
+            hinst,
+            1 as *const u16,
+            IMAGE_ICON,
+            GetSystemMetrics(SM_CXSMICON),
+            GetSystemMetrics(SM_CYSMICON),
+            LR_DEFAULTCOLOR,
+        );
         let mut nid = icon_data(hwnd);
         nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
         nid.uCallbackMessage = WM_TRAY;
@@ -376,7 +477,13 @@ mod win {
 
     unsafe fn show_menu(hwnd: HWND) {
         let menu = CreatePopupMenu();
-        let items: [(usize, &str); 5] = [(ID_OPEN, "Open"), (ID_ABOUT, "About"), (ID_RESET, "Reset RustCord"), (ID_RESTART, "Restart"), (ID_QUIT, "Quit")];
+        let items: [(usize, &str); 5] = [
+            (ID_OPEN, "Open"),
+            (ID_ABOUT, "About"),
+            (ID_RESET, "Reset RustCord"),
+            (ID_RESTART, "Restart"),
+            (ID_QUIT, "Quit"),
+        ];
         for (id, label) in items {
             if id == ID_RESTART {
                 AppendMenuW(menu, MF_SEPARATOR, 0, std::ptr::null());
@@ -389,12 +496,25 @@ mod win {
         GetCursorPos(&mut pt);
         // Without this the menu doesn't close when you click elsewhere.
         SetForegroundWindow(hwnd);
-        TrackPopupMenu(menu, TPM_RIGHTBUTTON | TPM_BOTTOMALIGN, pt.x, pt.y, 0, hwnd, std::ptr::null());
+        TrackPopupMenu(
+            menu,
+            TPM_RIGHTBUTTON | TPM_BOTTOMALIGN,
+            pt.x,
+            pt.y,
+            0,
+            hwnd,
+            std::ptr::null(),
+        );
         PostMessageW(hwnd, WM_NULL, 0, 0);
         DestroyMenu(menu);
     }
 
-    unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+    unsafe extern "system" fn wndproc(
+        hwnd: HWND,
+        msg: u32,
+        wparam: WPARAM,
+        lparam: LPARAM,
+    ) -> LRESULT {
         match msg {
             WM_TRAY => {
                 match (lparam & 0xffff) as u32 {
@@ -413,7 +533,13 @@ mod win {
                     ID_RESET => {
                         let text = wide("Reset RustCord?\n\nThis logs you out, clears RustCord's cache and resets all of its settings. RustCord restarts afterwards.");
                         let title = wide("Reset RustCord");
-                        if MessageBoxW(hwnd, text.as_ptr(), title.as_ptr(), MB_YESNO | MB_ICONWARNING | MB_SETFOREGROUND) == IDYES {
+                        if MessageBoxW(
+                            hwnd,
+                            text.as_ptr(),
+                            title.as_ptr(),
+                            MB_YESNO | MB_ICONWARNING | MB_SETFOREGROUND,
+                        ) == IDYES
+                        {
                             send(TrayAction::Reset);
                         }
                     }
@@ -473,10 +599,28 @@ mod win {
     unsafe fn run() {
         let hinst = GetModuleHandleW(std::ptr::null());
         let class = wide("RustCordTrayWindow");
-        let wc = WNDCLASSW { lpfnWndProc: Some(wndproc), hInstance: hinst, lpszClassName: class.as_ptr(), ..std::mem::zeroed() };
+        let wc = WNDCLASSW {
+            lpfnWndProc: Some(wndproc),
+            hInstance: hinst,
+            lpszClassName: class.as_ptr(),
+            ..std::mem::zeroed()
+        };
         RegisterClassW(&wc);
         let title = wide("RustCord tray");
-        let hwnd = CreateWindowExW(0, class.as_ptr(), title.as_ptr(), WS_OVERLAPPED, 0, 0, 0, 0, std::ptr::null_mut(), std::ptr::null_mut(), hinst, std::ptr::null());
+        let hwnd = CreateWindowExW(
+            0,
+            class.as_ptr(),
+            title.as_ptr(),
+            WS_OVERLAPPED,
+            0,
+            0,
+            0,
+            0,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            hinst,
+            std::ptr::null(),
+        );
         if hwnd.is_null() {
             log::warn!("tray: couldn't create the tray window");
             return;
@@ -484,7 +628,10 @@ mod win {
         TRAY_HWND.store(hwnd as isize, Ordering::Release);
         dark_menus(hwnd);
         let tc = wide("TaskbarCreated");
-        TASKBAR_CREATED.store(RegisterWindowMessageW(tc.as_ptr()) as isize, Ordering::Relaxed);
+        TASKBAR_CREATED.store(
+            RegisterWindowMessageW(tc.as_ptr()) as isize,
+            Ordering::Relaxed,
+        );
         add_icon(hwnd);
         let mut msg: MSG = std::mem::zeroed();
         while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {

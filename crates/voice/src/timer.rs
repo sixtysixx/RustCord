@@ -116,18 +116,27 @@ impl Realtime {
             let mut index = 0u32;
             // SAFETY: A static, NUL-terminated task name and a live out-pointer; the
             // returned handle is released by AvRevertMmThreadCharacteristics in Drop.
-            let task = unsafe { AvSetMmThreadCharacteristicsW(windows::core::w!("Pro Audio"), &mut index) };
+            let task = unsafe {
+                AvSetMmThreadCharacteristicsW(windows::core::w!("Pro Audio"), &mut index)
+            };
             match task {
                 Ok(task) => {
                     // SAFETY: `task` is the handle MMCSS just returned for this thread.
                     let _ = unsafe { AvSetMmThreadPriority(task, AVRT_PRIORITY_HIGH) };
-                    log::info!("voice audio: {what} thread runs at real-time priority (MMCSS Pro Audio)");
+                    log::info!(
+                        "voice audio: {what} thread runs at real-time priority (MMCSS Pro Audio)"
+                    );
                     Self { task: Some(task) }
                 }
                 Err(error) => {
                     // SAFETY: The pseudo-handle of the calling thread needs no closing.
-                    let raised = unsafe { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL) }.is_ok();
-                    log::warn!("voice audio: MMCSS refused the {what} thread ({error}); time-critical priority: {raised}");
+                    let raised = unsafe {
+                        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL)
+                    }
+                    .is_ok();
+                    log::warn!(
+                        "voice audio: MMCSS refused the {what} thread ({error}); time-critical priority: {raised}"
+                    );
                     Self { task: None }
                 }
             }
@@ -157,7 +166,8 @@ impl Drop for Realtime {
         if let Some(task) = self.task.take() {
             #[allow(unsafe_code)]
             // SAFETY: Balances the successful AvSetMmThreadCharacteristicsW on this thread.
-            let _ = unsafe { windows::Win32::System::Threading::AvRevertMmThreadCharacteristics(task) };
+            let _ =
+                unsafe { windows::Win32::System::Threading::AvRevertMmThreadCharacteristics(task) };
         }
     }
 }

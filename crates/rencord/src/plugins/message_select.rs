@@ -33,10 +33,19 @@ impl Plugin for MessageSelect {
 }
 
 /// The clipboard text for the picked messages: (author, text) pairs, oldest first.
-pub fn format<'a>(settings: &PluginSettings, messages: impl Iterator<Item = (&'a str, &'a str)>) -> String {
+pub fn format<'a>(
+    settings: &PluginSettings,
+    messages: impl Iterator<Item = (&'a str, &'a str)>,
+) -> String {
     let authors = settings.bool("authors");
     messages
-        .map(|(author, text)| if authors { format!("{author}: {text}") } else { text.to_string() })
+        .map(|(author, text)| {
+            if authors {
+                format!("{author}: {text}")
+            } else {
+                text.to_string()
+            }
+        })
         .collect::<Vec<_>>()
         .join("\n")
 }

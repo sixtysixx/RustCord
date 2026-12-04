@@ -54,16 +54,36 @@ pub struct SettingDef {
 }
 
 impl SettingDef {
-    pub fn bool(key: &'static str, label: &'static str, description: &'static str, default: bool) -> Self {
-        Self { key, label, description, kind: SettingKind::Bool { default } }
-    }
-
-    pub fn text(key: &'static str, label: &'static str, description: &'static str, placeholder: &'static str, multiline: bool) -> Self {
+    pub fn bool(
+        key: &'static str,
+        label: &'static str,
+        description: &'static str,
+        default: bool,
+    ) -> Self {
         Self {
             key,
             label,
             description,
-            kind: SettingKind::Text { default: "", multiline, placeholder },
+            kind: SettingKind::Bool { default },
+        }
+    }
+
+    pub fn text(
+        key: &'static str,
+        label: &'static str,
+        description: &'static str,
+        placeholder: &'static str,
+        multiline: bool,
+    ) -> Self {
+        Self {
+            key,
+            label,
+            description,
+            kind: SettingKind::Text {
+                default: "",
+                multiline,
+                placeholder,
+            },
         }
     }
 
@@ -74,7 +94,12 @@ impl SettingDef {
         default: &'static str,
         options: &'static [(&'static str, &'static str)],
     ) -> Self {
-        Self { key, label, description, kind: SettingKind::Select { default, options } }
+        Self {
+            key,
+            label,
+            description,
+            kind: SettingKind::Select { default, options },
+        }
     }
 }
 

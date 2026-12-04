@@ -49,7 +49,11 @@ impl CameraState {
     }
 
     /// `user`'s camera picture, while their camera is on and a picture has arrived.
-    pub fn remote_texture(&mut self, ctx: &egui::Context, user: u64) -> Option<egui::TextureHandle> {
+    pub fn remote_texture(
+        &mut self,
+        ctx: &egui::Context,
+        user: u64,
+    ) -> Option<egui::TextureHandle> {
         let Some(frame) = self.feeds.as_ref().and_then(|f| f.latest(user)) else {
             self.remote.remove(&user);
             return None;
@@ -84,7 +88,13 @@ impl RustCord {
         // One program reads a camera at a time: the test lets go first.
         self.stop_camera_test();
         self.camera.pending = true;
-        self.backend.send(Command::Camera(Some(self.voice_ui.prefs.camera_device.clone().unwrap_or_default())));
+        self.backend.send(Command::Camera(Some(
+            self.voice_ui
+                .prefs
+                .camera_device
+                .clone()
+                .unwrap_or_default(),
+        )));
     }
 
     pub fn stop_camera(&mut self) {
@@ -132,7 +142,12 @@ impl RustCord {
 
     /// Connected cameras (empty until the first listing arrives).
     pub fn camera_devices(&mut self, ctx: &egui::Context) -> Vec<voice::CameraDevice> {
-        if let Some(list) = self.camera.devices_rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
+        if let Some(list) = self
+            .camera
+            .devices_rx
+            .as_ref()
+            .and_then(|rx| rx.try_recv().ok())
+        {
             self.camera.devices = Some(list);
             self.camera.devices_rx = None;
         }
@@ -186,7 +201,12 @@ impl RustCord {
 
     /// The test camera's picture (None while it opens or when it isn't running).
     pub fn camera_test_texture(&mut self, ctx: &egui::Context) -> Option<egui::TextureHandle> {
-        if let Some(result) = self.camera.test_rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
+        if let Some(result) = self
+            .camera
+            .test_rx
+            .as_ref()
+            .and_then(|rx| rx.try_recv().ok())
+        {
             self.camera.test_rx = None;
             match result {
                 Ok(camera) => self.camera.test = Some(camera),
@@ -203,7 +223,8 @@ impl RustCord {
 
     /// Each frame: a test nobody is looking at lets go of the camera.
     pub fn camera_tick(&mut self) {
-        let looking = self.camera.confirm || (self.settings_open && self.settings_tab == crate::app::SettingsTab::VoiceVideo);
+        let looking = self.camera.confirm
+            || (self.settings_open && self.settings_tab == crate::app::SettingsTab::VoiceVideo);
         if self.camera.testing() && !looking {
             self.stop_camera_test();
         }
@@ -221,48 +242,107 @@ impl RustCord {
         let screen = ctx.screen_rect();
         let mut close = ctx.input(|i| i.key_pressed(egui::Key::Escape));
         let mut turn_on = false;
-        egui::Area::new(egui::Id::new("camera_confirm_bg")).order(Order::Foreground).fixed_pos(screen.min).show(ctx, |ui| {
-            let (r, resp) = ui.allocate_exact_size(screen.size(), Sense::click());
-            ui.painter().rect_filled(r, 0.0, Color32::from_black_alpha(170));
-            close |= resp.clicked();
-        });
+        egui::Area::new(egui::Id::new("camera_confirm_bg"))
+            .order(Order::Foreground)
+            .fixed_pos(screen.min)
+            .show(ctx, |ui| {
+                let (r, resp) = ui.allocate_exact_size(screen.size(), Sense::click());
+                ui.painter()
+                    .rect_filled(r, 0.0, Color32::from_black_alpha(170));
+                close |= resp.clicked();
+            });
         let picture = self.camera_test_texture(ctx);
         let error = self.camera.test_error.clone();
-        egui::Area::new(egui::Id::new("camera_confirm")).order(Order::Foreground).anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
-            ui.ctx().move_to_top(ui.layer_id());
-            Frame::none().fill(t.bg_primary).rounding(12.0).stroke(egui::Stroke::new(1.0_f32, t.border_subtle)).inner_margin(24.0).show(ui, |ui| {
-                ui.set_width(440.0);
-                ui.label(RichText::new("Camera Preview").font(crate::style::medium(20.0)).color(t.header_primary));
-                ui.add_space(4.0);
-                ui.label(RichText::new("This is what others in the call will see.").size(14.0).color(t.text_muted));
-                ui.add_space(16.0);
-                let (rect, _) = ui.allocate_exact_size(vec2(440.0, 247.5), Sense::hover());
-                ui.painter().rect_filled(rect, 8.0, Color32::BLACK);
-                match (&picture, &error) {
-                    (Some(tex), _) => {
-                        let size = tex.size_vec2();
-                        let fit = (rect.width() / size.x).min(rect.height() / size.y);
-                        egui::Image::new((tex.id(), size * fit)).rounding(8.0).paint_at(ui, egui::Rect::from_center_size(rect.center(), size * fit));
-                    }
-                    (None, Some(e)) => {
-                        ui.painter().text(rect.center(), Align2::CENTER_CENTER, e, egui::FontId::proportional(14.0), t.text_muted);
-                    }
-                    (None, None) => {
-                        ui.painter().text(rect.center(), Align2::CENTER_CENTER, "Starting your camera…", egui::FontId::proportional(14.0), t.text_muted);
-                        ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
-                    }
-                }
-                ui.add_space(20.0);
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let go = ui.add_enabled(error.is_none(), Button::new(RichText::new("Turn On Camera").font(crate::style::medium(14.0)).color(Color32::WHITE)).fill(Color32::from_rgb(88, 101, 242)).rounding(8.0).min_size(vec2(0.0, 38.0)));
-                    turn_on = go.clicked();
-                    ui.add_space(8.0);
-                    if ui.add(Button::new(RichText::new("Cancel").font(crate::style::medium(14.0)).color(t.header_primary)).frame(false).min_size(vec2(70.0, 38.0))).clicked() {
-                        close = true;
-                    }
-                });
+        egui::Area::new(egui::Id::new("camera_confirm"))
+            .order(Order::Foreground)
+            .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
+            .show(ctx, |ui| {
+                ui.ctx().move_to_top(ui.layer_id());
+                Frame::none()
+                    .fill(t.bg_primary)
+                    .rounding(12.0)
+                    .stroke(egui::Stroke::new(1.0_f32, t.border_subtle))
+                    .inner_margin(24.0)
+                    .show(ui, |ui| {
+                        ui.set_width(440.0);
+                        ui.label(
+                            RichText::new("Camera Preview")
+                                .font(crate::style::medium(20.0))
+                                .color(t.header_primary),
+                        );
+                        ui.add_space(4.0);
+                        ui.label(
+                            RichText::new("This is what others in the call will see.")
+                                .size(14.0)
+                                .color(t.text_muted),
+                        );
+                        ui.add_space(16.0);
+                        let (rect, _) = ui.allocate_exact_size(vec2(440.0, 247.5), Sense::hover());
+                        ui.painter().rect_filled(rect, 8.0, Color32::BLACK);
+                        match (&picture, &error) {
+                            (Some(tex), _) => {
+                                let size = tex.size_vec2();
+                                let fit = (rect.width() / size.x).min(rect.height() / size.y);
+                                egui::Image::new((tex.id(), size * fit))
+                                    .rounding(8.0)
+                                    .paint_at(
+                                        ui,
+                                        egui::Rect::from_center_size(rect.center(), size * fit),
+                                    );
+                            }
+                            (None, Some(e)) => {
+                                ui.painter().text(
+                                    rect.center(),
+                                    Align2::CENTER_CENTER,
+                                    e,
+                                    egui::FontId::proportional(14.0),
+                                    t.text_muted,
+                                );
+                            }
+                            (None, None) => {
+                                ui.painter().text(
+                                    rect.center(),
+                                    Align2::CENTER_CENTER,
+                                    "Starting your camera…",
+                                    egui::FontId::proportional(14.0),
+                                    t.text_muted,
+                                );
+                                ui.ctx()
+                                    .request_repaint_after(std::time::Duration::from_millis(100));
+                            }
+                        }
+                        ui.add_space(20.0);
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            let go = ui.add_enabled(
+                                error.is_none(),
+                                Button::new(
+                                    RichText::new("Turn On Camera")
+                                        .font(crate::style::medium(14.0))
+                                        .color(Color32::WHITE),
+                                )
+                                .fill(Color32::from_rgb(88, 101, 242))
+                                .rounding(8.0)
+                                .min_size(vec2(0.0, 38.0)),
+                            );
+                            turn_on = go.clicked();
+                            ui.add_space(8.0);
+                            if ui
+                                .add(
+                                    Button::new(
+                                        RichText::new("Cancel")
+                                            .font(crate::style::medium(14.0))
+                                            .color(t.header_primary),
+                                    )
+                                    .frame(false)
+                                    .min_size(vec2(70.0, 38.0)),
+                                )
+                                .clicked()
+                            {
+                                close = true;
+                            }
+                        });
+                    });
             });
-        });
         if turn_on {
             self.camera.confirm = false;
             self.start_camera();

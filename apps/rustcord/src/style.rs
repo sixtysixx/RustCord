@@ -1,6 +1,8 @@
 //! Native palette (defaults match Discord's dark theme) and font setup.
 
-use eframe::egui::{self, Color32, FontData, FontDefinitions, FontFamily, Rounding, Stroke, Visuals};
+use eframe::egui::{
+    self, Color32, FontData, FontDefinitions, FontFamily, Rounding, Stroke, Visuals,
+};
 use rencord::theme::Palette;
 
 #[derive(Clone, Debug)]
@@ -84,10 +86,22 @@ impl Syntax {
             deletion: hex(v[11]),
         };
         match name {
-            "ash" => s([0xfdfdff, 0xfecac9, 0xfec5f1, 0xc9d4ff, 0xbcd8ff, 0xfecf83, 0xfbcdb7, 0xade3bd, 0xfecf83, 0xc2c2c9, 0xb0e5c0, 0xfecac9]),
-            "onyx" => s([0xd3d4d9, 0xfa9694, 0xff84df, 0x9aacfe, 0x82b4f6, 0xe4a65d, 0xe8a17c, 0x7fc094, 0xe4a65d, 0xa0a1a9, 0x82c296, 0xfa9694]),
-            "light" => s([0x282630, 0x7b1926, 0x711a5e, 0x303783, 0x0d3e7f, 0x63330f, 0x6d2a10, 0x0b4a2a, 0x63330f, 0x4d4c57, 0x0a4427, 0x731623]),
-            _ => s([0xe8e8ec, 0xffadaa, 0xffa5e9, 0xb1c0ff, 0x9dc6fa, 0xf6b463, 0xf2b696, 0x93d0a6, 0xf6b463, 0xaeaeb6, 0x98d4aa, 0xffadaa]),
+            "ash" => s([
+                0xfdfdff, 0xfecac9, 0xfec5f1, 0xc9d4ff, 0xbcd8ff, 0xfecf83, 0xfbcdb7, 0xade3bd,
+                0xfecf83, 0xc2c2c9, 0xb0e5c0, 0xfecac9,
+            ]),
+            "onyx" => s([
+                0xd3d4d9, 0xfa9694, 0xff84df, 0x9aacfe, 0x82b4f6, 0xe4a65d, 0xe8a17c, 0x7fc094,
+                0xe4a65d, 0xa0a1a9, 0x82c296, 0xfa9694,
+            ]),
+            "light" => s([
+                0x282630, 0x7b1926, 0x711a5e, 0x303783, 0x0d3e7f, 0x63330f, 0x6d2a10, 0x0b4a2a,
+                0x63330f, 0x4d4c57, 0x0a4427, 0x731623,
+            ]),
+            _ => s([
+                0xe8e8ec, 0xffadaa, 0xffa5e9, 0xb1c0ff, 0x9dc6fa, 0xf6b463, 0xf2b696, 0x93d0a6,
+                0xf6b463, 0xaeaeb6, 0x98d4aa, 0xffadaa,
+            ]),
         }
     }
 }
@@ -106,7 +120,11 @@ impl Gradient {
     /// Colours spread evenly (a custom theme's colour list).
     pub fn even(colors: &[Color32], angle: f32) -> Self {
         let n = colors.len().max(2) - 1;
-        let mut stops: Vec<(Color32, f32)> = colors.iter().enumerate().map(|(i, c)| (*c, i as f32 / n as f32)).collect();
+        let mut stops: Vec<(Color32, f32)> = colors
+            .iter()
+            .enumerate()
+            .map(|(i, c)| (*c, i as f32 / n as f32))
+            .collect();
         if stops.len() == 1 {
             stops.push((stops[0].0, 1.0));
         }
@@ -117,7 +135,9 @@ impl Gradient {
     /// the gradient line runs through the centre, long enough that the
     /// corners get the end colours; colours mix in sRGB).
     pub fn color_at(&self, p: egui::Pos2, area: egui::Rect) -> Color32 {
-        let Some(first) = self.stops.first() else { return Color32::BLACK };
+        let Some(first) = self.stops.first() else {
+            return Color32::BLACK;
+        };
         let a = self.angle.to_radians();
         let dir = egui::vec2(a.sin(), -a.cos());
         let len = (area.width() * a.sin()).abs() + (area.height() * a.cos()).abs();
@@ -155,18 +175,38 @@ impl Overlays {
     fn custom(base_mix: f32, light: bool) -> Self {
         let m = (30.0 + 0.7 * (100.0 - base_mix)) / 100.0;
         if light {
-            Self { color: Color32::WHITE, frame: 0.325 + m * 0.5 * 0.65, chat: 0.85 * (0.6 + m * 0.4), panel: 0.95 * (0.8 + m * 0.2) }
+            Self {
+                color: Color32::WHITE,
+                frame: 0.325 + m * 0.5 * 0.65,
+                chat: 0.85 * (0.6 + m * 0.4),
+                panel: 0.95 * (0.8 + m * 0.2),
+            }
         } else {
-            Self { color: Color32::BLACK, frame: 0.42 + m * 0.4 * 0.7, chat: 0.48 + m * 0.4 * 0.8, panel: 0.39 + m * 0.4 * 0.65 }
+            Self {
+                color: Color32::BLACK,
+                frame: 0.42 + m * 0.4 * 0.7,
+                chat: 0.48 + m * 0.4 * 0.8,
+                panel: 0.39 + m * 0.4 * 0.65,
+            }
         }
     }
 
     /// A Nitro preset (Discord's plain `.custom-theme-background` values).
     fn preset(light: bool) -> Self {
         if light {
-            Self { color: Color32::WHITE, frame: 0.65, chat: 0.85, panel: 0.95 }
+            Self {
+                color: Color32::WHITE,
+                frame: 0.65,
+                chat: 0.85,
+                panel: 0.95,
+            }
         } else {
-            Self { color: Color32::BLACK, frame: 0.7, chat: 0.8, panel: 0.65 }
+            Self {
+                color: Color32::BLACK,
+                frame: 0.7,
+                chat: 0.8,
+                panel: 0.65,
+            }
         }
     }
 }
@@ -190,37 +230,226 @@ pub struct GradientPreset {
 
 impl GradientPreset {
     pub fn gradient(&self) -> Gradient {
-        Gradient { stops: self.stops.iter().map(|&(c, p)| (hex(c), p / 100.0)).collect(), angle: self.angle }
+        Gradient {
+            stops: self
+                .stops
+                .iter()
+                .map(|&(c, p)| (hex(c), p / 100.0))
+                .collect(),
+            angle: self.angle,
+        }
     }
 }
 
 /// Discord's gradient presets, in the order its picker shows them (colours,
 /// stops and angles from Discord's own table).
 pub const GRADIENT_PRESETS: &[GradientPreset] = &[
-    GradientPreset { id: 0, name: "Mint Apple", light: true, angle: 180.0, stops: &[(0x56b69f, 6.15), (0x63bc61, 48.7), (0x9eca67, 93.07)] },
-    GradientPreset { id: 1, name: "Citrus Sherbert", light: true, angle: 180.0, stops: &[(0xf3b336, 31.1), (0xee8558, 67.09)] },
-    GradientPreset { id: 2, name: "Retro Raincloud", light: true, angle: 148.0, stops: &[(0x3a7ca1, 5.64), (0x7f7eb9, 26.38), (0x7f7eb9, 49.92), (0x3a7ca1, 73.12)] },
-    GradientPreset { id: 3, name: "Hanami", light: true, angle: 38.0, stops: &[(0xefaab3, 3.56), (0xefd696, 35.49), (0xa6daa2, 68.78)] },
-    GradientPreset { id: 4, name: "Sunrise", light: true, angle: 154.0, stops: &[(0x9f4175, 8.62), (0xc49064, 48.07), (0xa6953d, 76.04)] },
-    GradientPreset { id: 5, name: "Cotton Candy", light: true, angle: 180.0, stops: &[(0xf4abb8, 8.5), (0xb1c2fc, 94.28)] },
-    GradientPreset { id: 6, name: "LoFi Vibes", light: true, angle: 179.0, stops: &[(0xa4c0f7, 7.08), (0xa9e4e8, 34.94), (0xb0e2b8, 65.12), (0xcfdfa2, 96.23)] },
-    GradientPreset { id: 7, name: "Desert Khaki", light: true, angle: 38.0, stops: &[(0xe7dbd0, 12.92), (0xdfd0b2, 32.92), (0xe0d6a3, 52.11)] },
-    GradientPreset { id: 8, name: "Sunset", light: false, angle: 141.0, stops: &[(0x48288c, 27.57), (0xdb7f4b, 71.25)] },
-    GradientPreset { id: 9, name: "Chroma Glow", light: false, angle: 128.0, stops: &[(0x0eb5bf, 3.94), (0x4c0ce0, 26.1), (0xa308a7, 39.82), (0x9a53ff, 56.89), (0x218be0, 76.45)] },
-    GradientPreset { id: 10, name: "Forest", light: false, angle: 162.0, stops: &[(0x142215, 11.2), (0x2d4d39, 29.93), (0x454c32, 48.64), (0x5a7c58, 67.85), (0xa98e4b, 83.54)] },
-    GradientPreset { id: 11, name: "Crimson Moon", light: false, angle: 64.0, stops: &[(0x950909, 16.17), (0x000000, 72.0)] },
-    GradientPreset { id: 12, name: "Midnight Blurple", light: false, angle: 48.0, stops: &[(0x5348ca, 11.21), (0x140730, 61.92)] },
-    GradientPreset { id: 13, name: "Mars", light: false, angle: 170.0, stops: &[(0x895240, 14.61), (0x8f4343, 74.62)] },
-    GradientPreset { id: 14, name: "Dusk", light: false, angle: 180.0, stops: &[(0x665069, 12.84), (0x91a3d1, 85.99)] },
-    GradientPreset { id: 15, name: "Under the Sea", light: false, angle: 179.0, stops: &[(0x647962, 1.91), (0x588575, 48.99), (0x6a8482, 96.35)] },
-    GradientPreset { id: 17, name: "Retro Storm", light: false, angle: 148.0, stops: &[(0x3a7ca1, 5.64), (0x58579a, 26.38), (0x58579a, 49.92), (0x3a7ca1, 73.12)] },
-    GradientPreset { id: 18, name: "Neon Nights", light: false, angle: 180.0, stops: &[(0x01a89e, 0.0), (0x7d60ba, 50.0), (0xb43898, 100.0)] },
-    GradientPreset { id: 20, name: "Strawberry Lemonade", light: false, angle: 161.0, stops: &[(0xaf1a6c, 18.79), (0xc26b20, 49.76), (0xe7a525, 80.72)] },
-    GradientPreset { id: 21, name: "Aurora", light: false, angle: 239.0, stops: &[(0x062053, 10.39), (0x191fbb, 26.87), (0x13929a, 48.31), (0x218573, 64.98), (0x051a81, 92.5)] },
-    GradientPreset { id: 19, name: "Sepia", light: false, angle: 69.0, stops: &[(0x857664, 14.14), (0x5b4421, 60.35)] },
-    GradientPreset { id: 22, name: "Blurple Twilight", light: false, angle: 47.0, stops: &[(0x2c3fe7, 11.18), (0x261d83, 64.54)] },
-    GradientPreset { id: 16, name: "Memory Lane", light: true, angle: 180.0, stops: &[(0x7289da, 4.0), (0x4e5d94, 96.0)] },
-    GradientPreset { id: 23, name: "Hexagon", light: false, angle: 135.0, stops: &[(0x4645ff, 0.0), (0xaf01f3, 33.33), (0xff6698, 66.67), (0xf89a03, 100.0)] },
+    GradientPreset {
+        id: 0,
+        name: "Mint Apple",
+        light: true,
+        angle: 180.0,
+        stops: &[(0x56b69f, 6.15), (0x63bc61, 48.7), (0x9eca67, 93.07)],
+    },
+    GradientPreset {
+        id: 1,
+        name: "Citrus Sherbert",
+        light: true,
+        angle: 180.0,
+        stops: &[(0xf3b336, 31.1), (0xee8558, 67.09)],
+    },
+    GradientPreset {
+        id: 2,
+        name: "Retro Raincloud",
+        light: true,
+        angle: 148.0,
+        stops: &[
+            (0x3a7ca1, 5.64),
+            (0x7f7eb9, 26.38),
+            (0x7f7eb9, 49.92),
+            (0x3a7ca1, 73.12),
+        ],
+    },
+    GradientPreset {
+        id: 3,
+        name: "Hanami",
+        light: true,
+        angle: 38.0,
+        stops: &[(0xefaab3, 3.56), (0xefd696, 35.49), (0xa6daa2, 68.78)],
+    },
+    GradientPreset {
+        id: 4,
+        name: "Sunrise",
+        light: true,
+        angle: 154.0,
+        stops: &[(0x9f4175, 8.62), (0xc49064, 48.07), (0xa6953d, 76.04)],
+    },
+    GradientPreset {
+        id: 5,
+        name: "Cotton Candy",
+        light: true,
+        angle: 180.0,
+        stops: &[(0xf4abb8, 8.5), (0xb1c2fc, 94.28)],
+    },
+    GradientPreset {
+        id: 6,
+        name: "LoFi Vibes",
+        light: true,
+        angle: 179.0,
+        stops: &[
+            (0xa4c0f7, 7.08),
+            (0xa9e4e8, 34.94),
+            (0xb0e2b8, 65.12),
+            (0xcfdfa2, 96.23),
+        ],
+    },
+    GradientPreset {
+        id: 7,
+        name: "Desert Khaki",
+        light: true,
+        angle: 38.0,
+        stops: &[(0xe7dbd0, 12.92), (0xdfd0b2, 32.92), (0xe0d6a3, 52.11)],
+    },
+    GradientPreset {
+        id: 8,
+        name: "Sunset",
+        light: false,
+        angle: 141.0,
+        stops: &[(0x48288c, 27.57), (0xdb7f4b, 71.25)],
+    },
+    GradientPreset {
+        id: 9,
+        name: "Chroma Glow",
+        light: false,
+        angle: 128.0,
+        stops: &[
+            (0x0eb5bf, 3.94),
+            (0x4c0ce0, 26.1),
+            (0xa308a7, 39.82),
+            (0x9a53ff, 56.89),
+            (0x218be0, 76.45),
+        ],
+    },
+    GradientPreset {
+        id: 10,
+        name: "Forest",
+        light: false,
+        angle: 162.0,
+        stops: &[
+            (0x142215, 11.2),
+            (0x2d4d39, 29.93),
+            (0x454c32, 48.64),
+            (0x5a7c58, 67.85),
+            (0xa98e4b, 83.54),
+        ],
+    },
+    GradientPreset {
+        id: 11,
+        name: "Crimson Moon",
+        light: false,
+        angle: 64.0,
+        stops: &[(0x950909, 16.17), (0x000000, 72.0)],
+    },
+    GradientPreset {
+        id: 12,
+        name: "Midnight Blurple",
+        light: false,
+        angle: 48.0,
+        stops: &[(0x5348ca, 11.21), (0x140730, 61.92)],
+    },
+    GradientPreset {
+        id: 13,
+        name: "Mars",
+        light: false,
+        angle: 170.0,
+        stops: &[(0x895240, 14.61), (0x8f4343, 74.62)],
+    },
+    GradientPreset {
+        id: 14,
+        name: "Dusk",
+        light: false,
+        angle: 180.0,
+        stops: &[(0x665069, 12.84), (0x91a3d1, 85.99)],
+    },
+    GradientPreset {
+        id: 15,
+        name: "Under the Sea",
+        light: false,
+        angle: 179.0,
+        stops: &[(0x647962, 1.91), (0x588575, 48.99), (0x6a8482, 96.35)],
+    },
+    GradientPreset {
+        id: 17,
+        name: "Retro Storm",
+        light: false,
+        angle: 148.0,
+        stops: &[
+            (0x3a7ca1, 5.64),
+            (0x58579a, 26.38),
+            (0x58579a, 49.92),
+            (0x3a7ca1, 73.12),
+        ],
+    },
+    GradientPreset {
+        id: 18,
+        name: "Neon Nights",
+        light: false,
+        angle: 180.0,
+        stops: &[(0x01a89e, 0.0), (0x7d60ba, 50.0), (0xb43898, 100.0)],
+    },
+    GradientPreset {
+        id: 20,
+        name: "Strawberry Lemonade",
+        light: false,
+        angle: 161.0,
+        stops: &[(0xaf1a6c, 18.79), (0xc26b20, 49.76), (0xe7a525, 80.72)],
+    },
+    GradientPreset {
+        id: 21,
+        name: "Aurora",
+        light: false,
+        angle: 239.0,
+        stops: &[
+            (0x062053, 10.39),
+            (0x191fbb, 26.87),
+            (0x13929a, 48.31),
+            (0x218573, 64.98),
+            (0x051a81, 92.5),
+        ],
+    },
+    GradientPreset {
+        id: 19,
+        name: "Sepia",
+        light: false,
+        angle: 69.0,
+        stops: &[(0x857664, 14.14), (0x5b4421, 60.35)],
+    },
+    GradientPreset {
+        id: 22,
+        name: "Blurple Twilight",
+        light: false,
+        angle: 47.0,
+        stops: &[(0x2c3fe7, 11.18), (0x261d83, 64.54)],
+    },
+    GradientPreset {
+        id: 16,
+        name: "Memory Lane",
+        light: true,
+        angle: 180.0,
+        stops: &[(0x7289da, 4.0), (0x4e5d94, 96.0)],
+    },
+    GradientPreset {
+        id: 23,
+        name: "Hexagon",
+        light: false,
+        angle: 135.0,
+        stops: &[
+            (0x4645ff, 0.0),
+            (0xaf01f3, 33.33),
+            (0xff6698, 66.67),
+            (0xf89a03, 100.0),
+        ],
+    },
 ];
 
 pub fn gradient_preset(id: u32) -> Option<&'static GradientPreset> {
@@ -229,14 +458,22 @@ pub fn gradient_preset(id: u32) -> Option<&'static GradientPreset> {
 
 /// Hue (degrees), saturation and lightness of a colour (0–1).
 fn hsl_of(c: Color32) -> (f32, f32, f32) {
-    let (r, g, b) = (c.r() as f32 / 255.0, c.g() as f32 / 255.0, c.b() as f32 / 255.0);
+    let (r, g, b) = (
+        c.r() as f32 / 255.0,
+        c.g() as f32 / 255.0,
+        c.b() as f32 / 255.0,
+    );
     let (max, min) = (r.max(g).max(b), r.min(g).min(b));
     let l = (max + min) / 2.0;
     let d = max - min;
     if d <= f32::EPSILON {
         return (0.0, 0.0, l);
     }
-    let s = if l > 0.5 { d / (2.0 - max - min) } else { d / (max + min) };
+    let s = if l > 0.5 {
+        d / (2.0 - max - min)
+    } else {
+        d / (max + min)
+    };
     (hue_of(c), s, l)
 }
 
@@ -244,14 +481,22 @@ fn hsl_of(c: Color32) -> (f32, f32, f32) {
 fn luminance(c: Color32) -> f32 {
     let lin = |v: u8| {
         let v = v as f32 / 255.0;
-        if v <= 0.03928 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+        if v <= 0.03928 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
     };
     0.2126 * lin(c.r()) + 0.7152 * lin(c.g()) + 0.0722 * lin(c.b())
 }
 
 /// Hue (degrees) of a colour.
 fn hue_of(c: Color32) -> f32 {
-    let (r, g, b) = (c.r() as f32 / 255.0, c.g() as f32 / 255.0, c.b() as f32 / 255.0);
+    let (r, g, b) = (
+        c.r() as f32 / 255.0,
+        c.g() as f32 / 255.0,
+        c.b() as f32 / 255.0,
+    );
     let (max, min) = (r.max(g).max(b), r.min(g).min(b));
     let d = max - min;
     if d <= f32::EPSILON {
@@ -330,24 +575,76 @@ fn tokens(name: &str) -> Tokens {
     match name {
         // Discord's .theme-light (used by the light Nitro presets).
         "light" => Tokens {
-            lowest: 0xf3f3f4, lower: 0xfbfbfb, low: 0xfbfbfb, surface_high: 0xffffff, surface_higher: 0xffffff,
-            chat_input: 0xf7f7f8, text_default: 0x2e2e34, text_muted: 0x6d6f78, text_strong: 0x28282d,
-            channels: 0x666872, interactive: 0x595a63, link: 0x006dd4, mod_normal: 0.16, mod_strong: 0.24, notice_bg: 0xc8ffd8, notice_text: 0x00461f,
+            lowest: 0xf3f3f4,
+            lower: 0xfbfbfb,
+            low: 0xfbfbfb,
+            surface_high: 0xffffff,
+            surface_higher: 0xffffff,
+            chat_input: 0xf7f7f8,
+            text_default: 0x2e2e34,
+            text_muted: 0x6d6f78,
+            text_strong: 0x28282d,
+            channels: 0x666872,
+            interactive: 0x595a63,
+            link: 0x006dd4,
+            mod_normal: 0.16,
+            mod_strong: 0.24,
+            notice_bg: 0xc8ffd8,
+            notice_text: 0x00461f,
         },
         "ash" => Tokens {
-            lowest: 0x2c2d32, lower: 0x323339, low: 0x36373e, surface_high: 0x393a41, surface_higher: 0x3c3d45,
-            chat_input: 0x393a41, text_default: 0xf3f3f4, text_muted: 0xabacb2, text_strong: 0xffffff,
-            channels: 0x999aa1, interactive: 0xc5c6ca, link: 0x76aff6, mod_normal: 0.16, mod_strong: 0.2, notice_bg: 0x00431e, notice_text: 0xc1fcd1,
+            lowest: 0x2c2d32,
+            lower: 0x323339,
+            low: 0x36373e,
+            surface_high: 0x393a41,
+            surface_higher: 0x3c3d45,
+            chat_input: 0x393a41,
+            text_default: 0xf3f3f4,
+            text_muted: 0xabacb2,
+            text_strong: 0xffffff,
+            channels: 0x999aa1,
+            interactive: 0xc5c6ca,
+            link: 0x76aff6,
+            mod_normal: 0.16,
+            mod_strong: 0.2,
+            notice_bg: 0x00431e,
+            notice_text: 0xc1fcd1,
         },
         "onyx" => Tokens {
-            lowest: 0x000000, lower: 0x000000, low: 0x000000, surface_high: 0x0a0a0c, surface_higher: 0x121214,
-            chat_input: 0x101013, text_default: 0xd4d5d8, text_muted: 0x81828a, text_strong: 0xdcdcdf,
-            channels: 0x7a7b83, interactive: 0x96979e, link: 0x2781e7, mod_normal: 0.2, mod_strong: 0.24, notice_bg: 0x001002, notice_text: 0x7ecb94,
+            lowest: 0x000000,
+            lower: 0x000000,
+            low: 0x000000,
+            surface_high: 0x0a0a0c,
+            surface_higher: 0x121214,
+            chat_input: 0x101013,
+            text_default: 0xd4d5d8,
+            text_muted: 0x81828a,
+            text_strong: 0xdcdcdf,
+            channels: 0x7a7b83,
+            interactive: 0x96979e,
+            link: 0x2781e7,
+            mod_normal: 0.2,
+            mod_strong: 0.24,
+            notice_bg: 0x001002,
+            notice_text: 0x7ecb94,
         },
         _ => Tokens {
-            lowest: 0x121214, lower: 0x1a1a1e, low: 0x202024, surface_high: 0x242429, surface_higher: 0x28282d,
-            chat_input: 0x222327, text_default: 0xefeff1, text_muted: 0x96979e, text_strong: 0xfbfbfb,
-            channels: 0x81828a, interactive: 0xabacb2, link: 0x4d96ee, mod_normal: 0.16, mod_strong: 0.2, notice_bg: 0x002b0e, notice_text: 0x99e0ad,
+            lowest: 0x121214,
+            lower: 0x1a1a1e,
+            low: 0x202024,
+            surface_high: 0x242429,
+            surface_higher: 0x28282d,
+            chat_input: 0x222327,
+            text_default: 0xefeff1,
+            text_muted: 0x96979e,
+            text_strong: 0xfbfbfb,
+            channels: 0x81828a,
+            interactive: 0xabacb2,
+            link: 0x4d96ee,
+            mod_normal: 0.16,
+            mod_strong: 0.2,
+            notice_bg: 0x002b0e,
+            notice_text: 0x99e0ad,
         },
     }
 }
@@ -492,9 +789,17 @@ impl Theme {
     /// borders you can see.
     pub fn high_contrast(mut self) -> Self {
         let (strong, soft, border) = if self.light {
-            (Color32::BLACK, Color32::from_rgb(38, 40, 46), rgba(0, 0, 0, 120))
+            (
+                Color32::BLACK,
+                Color32::from_rgb(38, 40, 46),
+                rgba(0, 0, 0, 120),
+            )
         } else {
-            (Color32::WHITE, Color32::from_rgb(226, 228, 232), rgba(255, 255, 255, 110))
+            (
+                Color32::WHITE,
+                Color32::from_rgb(226, 228, 232),
+                rgba(255, 255, 255, 110),
+            )
         };
         self.text_normal = strong;
         self.header_primary = strong;
@@ -516,17 +821,33 @@ impl Theme {
         if colors.is_empty() {
             return self;
         }
-        let darkest = *colors.iter().min_by(|a, b| luminance(**a).total_cmp(&luminance(**b))).unwrap_or(&colors[0]);
-        let lightest = *colors.iter().max_by(|a, b| luminance(**a).total_cmp(&luminance(**b))).unwrap_or(&colors[0]);
+        let darkest = *colors
+            .iter()
+            .min_by(|a, b| luminance(**a).total_cmp(&luminance(**b)))
+            .unwrap_or(&colors[0]);
+        let lightest = *colors
+            .iter()
+            .max_by(|a, b| luminance(**a).total_cmp(&luminance(**b)))
+            .unwrap_or(&colors[0]);
         let h = 100.0 - base_mix;
         let light = self.light;
         let mut t = if light {
             let (lh, _, _) = hsl_of(lightest);
             let (_, ls, _) = hsl_of(lightest);
-            self.mixed(hsl(lh, 1.0, 0.9), hsl(lh, ls, 0.05 * h / 100.0), 30.0 - 0.2 * base_mix, 40.0)
+            self.mixed(
+                hsl(lh, 1.0, 0.9),
+                hsl(lh, ls, 0.05 * h / 100.0),
+                30.0 - 0.2 * base_mix,
+                40.0,
+            )
         } else {
             let (dh, ds, _) = hsl_of(darkest);
-            self.mixed(hsl(dh, 1.0, 0.05), hsl(dh, ds, (100.0 - 0.1 * h) / 100.0), 60.0 + 0.4 * h, 30.0)
+            self.mixed(
+                hsl(dh, 1.0, 0.05),
+                hsl(dh, ds, (100.0 - 0.1 * h) / 100.0),
+                60.0 + 0.4 * h,
+                30.0,
+            )
         };
         t.gradient = Some(Gradient::even(colors, angle));
         t.overlays = Overlays::custom(base_mix, light);
@@ -540,7 +861,11 @@ impl Theme {
     pub fn with_preset(self, p: &GradientPreset) -> Self {
         let first = hex(p.stops.first().map_or(0, |s| s.0));
         let last = hex(p.stops.last().map_or(0, |s| s.0));
-        let (lighter, mut darker) = if luminance(first) > luminance(last) { (first, last) } else { (last, first) };
+        let (lighter, mut darker) = if luminance(first) > luminance(last) {
+            (first, last)
+        } else {
+            (last, first)
+        };
         // (Discord: a darker end with hue 0 — grey, black or pure red — gives
         // way to the lighter one.)
         if hue_of(darker) == 0.0 {
@@ -550,8 +875,26 @@ impl Theme {
         let text_src = if light { darker } else { lighter };
         let th = hue_of(text_src);
         let blue = (200.0..=300.0).contains(&th);
-        let text = hsl(th, 1.0, if light { if blue { 0.25 } else { 0.15 } } else if blue { 0.8 } else { 0.95 });
-        let base = if light { hsl(hue_of(lighter), 1.0, 0.9) } else { hsl(hue_of(darker), 1.0, 0.05) };
+        let text = hsl(
+            th,
+            1.0,
+            if light {
+                if blue {
+                    0.25
+                } else {
+                    0.15
+                }
+            } else if blue {
+                0.8
+            } else {
+                0.95
+            },
+        );
+        let base = if light {
+            hsl(hue_of(lighter), 1.0, 0.9)
+        } else {
+            hsl(hue_of(darker), 1.0, 0.05)
+        };
         let mut t = self.mixed(base, text, 50.0, 38.0);
         t.gradient = Some(p.gradient());
         t.overlays = Overlays::preset(light);
@@ -570,15 +913,31 @@ impl Theme {
         }
         set!(opaque: bg_primary, bg_secondary, bg_secondary_alt, bg_tertiary, bg_floating, input_bg);
         set!(
-            bg_hover, bg_selected, bg_message_hover, bg_mentioned, text_normal, text_muted,
-            header_primary, header_secondary, interactive_normal, interactive_hover,
-            interactive_active, interactive_muted, text_link, accent, danger
+            bg_hover,
+            bg_selected,
+            bg_message_hover,
+            bg_mentioned,
+            text_normal,
+            text_muted,
+            header_primary,
+            header_secondary,
+            interactive_normal,
+            interactive_hover,
+            interactive_active,
+            interactive_muted,
+            text_link,
+            accent,
+            danger
         );
         t
     }
 
     pub fn apply(&self, ctx: &egui::Context) {
-        let mut v = if self.light { Visuals::light() } else { Visuals::dark() };
+        let mut v = if self.light {
+            Visuals::light()
+        } else {
+            Visuals::dark()
+        };
         v.override_text_color = Some(self.text_normal);
         v.panel_fill = self.bg_primary;
         // Popups (tooltips, drop-downs) as Discord draws its tooltips (read
@@ -588,31 +947,36 @@ impl Theme {
         v.window_stroke = Stroke::new(1.0_f32, self.border_subtle);
         v.window_rounding = Rounding::same(8.0);
         v.menu_rounding = Rounding::same(8.0);
-        v.popup_shadow = egui::epaint::Shadow { offset: egui::vec2(0.0, 12.0), blur: 24.0, spread: 0.0, color: Color32::from_black_alpha(61) };
+        v.popup_shadow = egui::epaint::Shadow {
+            offset: egui::vec2(0.0, 12.0),
+            blur: 24.0,
+            spread: 0.0,
+            color: Color32::from_black_alpha(61),
+        };
         v.extreme_bg_color = self.bg_tertiary;
         v.faint_bg_color = self.bg_secondary_alt;
         v.code_bg_color = self.bg_secondary_alt;
         v.hyperlink_color = self.text_link;
         v.selection.bg_fill = self.accent.gamma_multiply(0.7);
-        v.selection.stroke = Stroke::new(1.0_f32,self.header_primary);
+        v.selection.stroke = Stroke::new(1.0_f32, self.header_primary);
 
         v.widgets.noninteractive.bg_fill = self.bg_secondary;
         v.widgets.noninteractive.weak_bg_fill = self.bg_secondary;
         v.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, self.border_subtle);
-        v.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32,self.text_normal);
+        v.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, self.text_normal);
 
         v.widgets.inactive.bg_fill = self.input_bg;
         v.widgets.inactive.weak_bg_fill = self.input_bg;
-        v.widgets.inactive.fg_stroke = Stroke::new(1.0_f32,self.interactive_normal);
+        v.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, self.interactive_normal);
 
         v.widgets.hovered.bg_fill = self.bg_selected;
         v.widgets.hovered.weak_bg_fill = self.bg_selected;
-        v.widgets.hovered.fg_stroke = Stroke::new(1.5_f32,self.interactive_hover);
+        v.widgets.hovered.fg_stroke = Stroke::new(1.5_f32, self.interactive_hover);
         v.widgets.hovered.bg_stroke = Stroke::NONE;
 
         v.widgets.active.bg_fill = self.accent;
         v.widgets.active.weak_bg_fill = self.accent;
-        v.widgets.active.fg_stroke = Stroke::new(1.5_f32,self.header_primary);
+        v.widgets.active.fg_stroke = Stroke::new(1.5_f32, self.header_primary);
 
         v.widgets.open.weak_bg_fill = self.bg_secondary_alt;
         // No spinner over pictures while they load (avatars, emoji, attachments): Discord
@@ -641,16 +1005,28 @@ fn font_file(path: &str) -> Option<FontData> {
 /// "bold": Discord's weight for names and headings) and mono.
 #[cfg(rustcord_gg_sans)]
 const EMBEDDED_GG_SANS: Option<(&[u8], &[u8], &[u8])> = Some((
-    include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/fonts/rrsans/rrsans.ttf")),
-    include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/fonts/rrsans/rrsanssemibold.ttf")),
-    include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/fonts/rrsans/rrsansmono.ttf")),
+    include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/fonts/rrsans/rrsans.ttf"
+    )),
+    include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/fonts/rrsans/rrsanssemibold.ttf"
+    )),
+    include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/fonts/rrsans/rrsansmono.ttf"
+    )),
 ));
 #[cfg(not(rustcord_gg_sans))]
 const EMBEDDED_GG_SANS: Option<(&[u8], &[u8], &[u8])> = None;
 /// rrsans Medium (weight 500): Discord's weight for channel names, the user
 /// panel's name and most UI labels.
 #[cfg(rustcord_gg_sans)]
-const EMBEDDED_GG_SANS_MEDIUM: Option<&[u8]> = Some(include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/fonts/rrsans/rrsansmedium.ttf")));
+const EMBEDDED_GG_SANS_MEDIUM: Option<&[u8]> = Some(include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/fonts/rrsans/rrsansmedium.ttf"
+)));
 #[cfg(not(rustcord_gg_sans))]
 const EMBEDDED_GG_SANS_MEDIUM: Option<&[u8]> = None;
 
@@ -658,9 +1034,18 @@ const EMBEDDED_GG_SANS_MEDIUM: Option<&[u8]> = None;
 /// Italic and Bold Italic (real italic faces, as Discord's `em` uses).
 #[cfg(rustcord_gg_sans)]
 const EMBEDDED_GG_SANS_STYLES: Option<(&[u8], &[u8], &[u8])> = Some((
-    include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/fonts/rrsans/rrsansbold.ttf")),
-    include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/fonts/rrsans/rrsansitalic.ttf")),
-    include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/fonts/rrsans/rrsansbolditalic.ttf")),
+    include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/fonts/rrsans/rrsansbold.ttf"
+    )),
+    include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/fonts/rrsans/rrsansitalic.ttf"
+    )),
+    include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/fonts/rrsans/rrsansbolditalic.ttf"
+    )),
 ));
 #[cfg(not(rustcord_gg_sans))]
 const EMBEDDED_GG_SANS_STYLES: Option<(&[u8], &[u8], &[u8])> = None;
@@ -681,17 +1066,37 @@ fn find_gg_sans() -> (Option<std::path::PathBuf>, Option<std::path::PathBuf>) {
     if cfg!(windows) {
         dirs.push("C:\\Windows\\Fonts".into());
     }
-    let (mut regular, mut heavy): (Option<(u8, std::path::PathBuf)>, Option<(u8, std::path::PathBuf)>) = (None, None);
+    let (mut regular, mut heavy): (
+        Option<(u8, std::path::PathBuf)>,
+        Option<(u8, std::path::PathBuf)>,
+    ) = (None, None);
     for dir in dirs {
-        let Ok(entries) = std::fs::read_dir(&dir) else { continue };
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
         for e in entries.flatten() {
             let path = e.path();
-            let ext = path.extension().and_then(|x| x.to_str()).map(str::to_ascii_lowercase);
+            let ext = path
+                .extension()
+                .and_then(|x| x.to_str())
+                .map(str::to_ascii_lowercase);
             if !matches!(ext.as_deref(), Some("ttf" | "otf")) {
                 continue;
             }
-            let stem: String = path.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_ascii_lowercase().chars().filter(|c| c.is_ascii_alphanumeric()).collect();
-            let Some(weight) = stem.strip_prefix("ggsans").or_else(|| stem.strip_prefix("rrsans")) else { continue };
+            let stem: String = path
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or("")
+                .to_ascii_lowercase()
+                .chars()
+                .filter(|c| c.is_ascii_alphanumeric())
+                .collect();
+            let Some(weight) = stem
+                .strip_prefix("ggsans")
+                .or_else(|| stem.strip_prefix("rrsans"))
+            else {
+                continue;
+            };
             if weight.contains("italic") || weight.contains("mono") {
                 continue;
             }
@@ -711,7 +1116,11 @@ fn find_gg_sans() -> (Option<std::path::PathBuf>, Option<std::path::PathBuf>) {
                         heavy = Some((rank, path));
                     }
                 }
-                None if weight.is_empty() || weight.contains("normal") || weight.contains("regular") || weight.contains("book") => {
+                None if weight.is_empty()
+                    || weight.contains("normal")
+                    || weight.contains("regular")
+                    || weight.contains("book") =>
+                {
                     if regular.is_none() {
                         regular = Some((0, path));
                     }
@@ -730,7 +1139,10 @@ static DNS_IDS: std::sync::OnceLock<Vec<u32>> = std::sync::OnceLock::new();
 
 /// The egui family for a Discord display-name font id, if RustCord has it.
 pub fn dns_family(font_id: u32) -> Option<FontFamily> {
-    DNS_IDS.get()?.contains(&font_id).then(|| FontFamily::Name(format!("dns-{font_id}").into()))
+    DNS_IDS
+        .get()?
+        .contains(&font_id)
+        .then(|| FontFamily::Name(format!("dns-{font_id}").into()))
 }
 
 /// Discord's letter spacing for each display-name font, in em.
@@ -756,7 +1168,10 @@ fn use_system_text_antialiasing() {
         _ => None,
     };
     let mode = from_env.unwrap_or_else(system_text_antialiasing);
-    log::info!("fonts: {} antialiasing", ["grayscale", "LCD (RGB)", "LCD (BGR)"][mode as usize]);
+    log::info!(
+        "fonts: {} antialiasing",
+        ["grayscale", "LCD (RGB)", "LCD (BGR)"][mode as usize]
+    );
     eframe::egui_glow::painter::TEXT_LCD.store(mode, std::sync::atomic::Ordering::Relaxed);
 }
 
@@ -764,8 +1179,8 @@ fn use_system_text_antialiasing() {
 #[cfg(windows)]
 fn system_text_antialiasing() -> u8 {
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        SystemParametersInfoW, FE_FONTSMOOTHINGCLEARTYPE, FE_FONTSMOOTHINGORIENTATIONBGR, SPI_GETFONTSMOOTHING,
-        SPI_GETFONTSMOOTHINGORIENTATION, SPI_GETFONTSMOOTHINGTYPE,
+        SystemParametersInfoW, FE_FONTSMOOTHINGCLEARTYPE, FE_FONTSMOOTHINGORIENTATIONBGR,
+        SPI_GETFONTSMOOTHING, SPI_GETFONTSMOOTHINGORIENTATION, SPI_GETFONTSMOOTHINGTYPE,
     };
     let get = |what| {
         let mut value: u32 = 0;
@@ -773,7 +1188,9 @@ fn system_text_antialiasing() -> u8 {
         let ok = unsafe { SystemParametersInfoW(what, 0, (&mut value as *mut u32).cast(), 0) };
         (ok != 0).then_some(value)
     };
-    if get(SPI_GETFONTSMOOTHING) == Some(0) || get(SPI_GETFONTSMOOTHINGTYPE) != Some(FE_FONTSMOOTHINGCLEARTYPE) {
+    if get(SPI_GETFONTSMOOTHING) == Some(0)
+        || get(SPI_GETFONTSMOOTHINGTYPE) != Some(FE_FONTSMOOTHINGCLEARTYPE)
+    {
         return 0;
     }
     if get(SPI_GETFONTSMOOTHINGORIENTATION) == Some(FE_FONTSMOOTHINGORIENTATIONBGR) {
@@ -816,7 +1233,11 @@ pub fn install_fonts(ctx: &egui::Context) {
             // Vai (ꕤ ꔫ), N'Ko, Ethiopic, Tifinagh.
             ("ebrima", "C:\\Windows\\Fonts\\ebrima.ttf", false),
             // Historic scripts (𓍯 𐭩), the Bamum supplement (𖦹), Syriac marks.
-            ("segoe-ui-historic", "C:\\Windows\\Fonts\\seguihis.ttf", false),
+            (
+                "segoe-ui-historic",
+                "C:\\Windows\\Fonts\\seguihis.ttf",
+                false,
+            ),
             // Indian scripts beyond the digits Segoe UI has (ৎ ൃ).
             ("nirmala", "C:\\Windows\\Fonts\\Nirmala.ttc", false),
             // Tibetan (༄ ༺ ༻), Tai Le (ᥴ), Mongolian (ᡣ).
@@ -824,26 +1245,66 @@ pub fn install_fonts(ctx: &egui::Context) {
             ("tai-le", "C:\\Windows\\Fonts\\taile.ttf", false),
             ("mongolian-baiti", "C:\\Windows\\Fonts\\monbaiti.ttf", false),
             // Windows 11's catch-all for the rest (𐙚 ᭡ ꪆ ᰔ ᯓ 𖹭); Windows 10 lacks it.
-            ("sans-serif-collection", "C:\\Windows\\Fonts\\SansSerifCollection.ttf", false),
+            (
+                "sans-serif-collection",
+                "C:\\Windows\\Fonts\\SansSerifCollection.ttf",
+                false,
+            ),
         ]
     } else if cfg!(target_os = "linux") {
         // Symbols and other scripts, where each distribution keeps them
         // (Debian/Ubuntu, Arch, Fedora); the ones not installed are skipped.
         &[
-            ("dejavu-sans", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", false),
-            ("dejavu-sans-arch", "/usr/share/fonts/TTF/DejaVuSans.ttf", false),
-            ("dejavu-sans-fedora", "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf", false),
-            ("noto-cjk", "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", false),
-            ("noto-cjk-arch", "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc", false),
-            ("noto-cjk-fedora", "/usr/share/fonts/google-noto-sans-cjk-fonts/NotoSansCJK-Regular.ttc", false),
+            (
+                "dejavu-sans",
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                false,
+            ),
+            (
+                "dejavu-sans-arch",
+                "/usr/share/fonts/TTF/DejaVuSans.ttf",
+                false,
+            ),
+            (
+                "dejavu-sans-fedora",
+                "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf",
+                false,
+            ),
+            (
+                "noto-cjk",
+                "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+                false,
+            ),
+            (
+                "noto-cjk-arch",
+                "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+                false,
+            ),
+            (
+                "noto-cjk-fedora",
+                "/usr/share/fonts/google-noto-sans-cjk-fonts/NotoSansCJK-Regular.ttc",
+                false,
+            ),
         ]
     } else if cfg!(target_os = "macos") {
         // Symbols, Chinese and Japanese (Hiragino Sans GB has kana too) and
         // Korean, from the fonts every Mac has.
         &[
-            ("apple-symbols", "/System/Library/Fonts/Apple Symbols.ttf", false),
-            ("hiragino-sans-gb", "/System/Library/Fonts/Hiragino Sans GB.ttc", false),
-            ("apple-sd-gothic-neo", "/System/Library/Fonts/AppleSDGothicNeo.ttc", false),
+            (
+                "apple-symbols",
+                "/System/Library/Fonts/Apple Symbols.ttf",
+                false,
+            ),
+            (
+                "hiragino-sans-gb",
+                "/System/Library/Fonts/Hiragino Sans GB.ttc",
+                false,
+            ),
+            (
+                "apple-sd-gothic-neo",
+                "/System/Library/Fonts/AppleSDGothicNeo.ttc",
+                false,
+            ),
         ]
     } else {
         &[]
@@ -851,10 +1312,18 @@ pub fn install_fonts(ctx: &egui::Context) {
     let mut primary_pos = 0;
     // gg sans first (files on this PC, else the built-in copy); Segoe UI fills
     // in anything it lacks (other scripts, symbols).
-    let gg_file = gg_regular.as_ref().and_then(|p| font_file(&p.to_string_lossy()));
+    let gg_file = gg_regular
+        .as_ref()
+        .and_then(|p| font_file(&p.to_string_lossy()));
     let gg = match (gg_file, EMBEDDED_GG_SANS) {
         (Some(data), _) => {
-            log::info!("fonts: using gg sans from {}", gg_regular.as_ref().map(|p| p.display().to_string()).unwrap_or_default());
+            log::info!(
+                "fonts: using gg sans from {}",
+                gg_regular
+                    .as_ref()
+                    .map(|p| p.display().to_string())
+                    .unwrap_or_default()
+            );
             Some(data)
         }
         (None, Some((regular, _, _))) => {
@@ -865,7 +1334,11 @@ pub fn install_fonts(ctx: &egui::Context) {
     };
     if let Some(data) = gg {
         fonts.font_data.insert("gg-sans".into(), data);
-        fonts.families.entry(FontFamily::Proportional).or_default().insert(0, "gg-sans".into());
+        fonts
+            .families
+            .entry(FontFamily::Proportional)
+            .or_default()
+            .insert(0, "gg-sans".into());
         primary_pos = 1;
     }
     // Hebrew and Arabic come from Arial, as in Chrome with Discord's font list
@@ -873,18 +1346,36 @@ pub fn install_fonts(ctx: &egui::Context) {
     // has neither, and on Windows Arial is the first of the rest that does.
     #[cfg(windows)]
     if let Some(data) = font_file("C:\\Windows\\Fonts\\arial.ttf") {
-        fonts.font_data.insert(ARIAL_RTL.into(), data.only(hebrew_or_arabic));
-        fonts.families.entry(FontFamily::Proportional).or_default().insert(primary_pos, ARIAL_RTL.into());
-        fonts.families.entry(FontFamily::Monospace).or_default().push(ARIAL_RTL.into());
+        fonts
+            .font_data
+            .insert(ARIAL_RTL.into(), data.only(hebrew_or_arabic));
+        fonts
+            .families
+            .entry(FontFamily::Proportional)
+            .or_default()
+            .insert(primary_pos, ARIAL_RTL.into());
+        fonts
+            .families
+            .entry(FontFamily::Monospace)
+            .or_default()
+            .push(ARIAL_RTL.into());
         primary_pos += 1;
     }
     // Code blocks and `inline code` in gg sans mono, like Discord.
     if let Some((_, _, mono)) = EMBEDDED_GG_SANS {
-        fonts.font_data.insert("gg-sans-mono".into(), FontData::from_static(mono));
-        fonts.families.entry(FontFamily::Monospace).or_default().insert(0, "gg-sans-mono".into());
+        fonts
+            .font_data
+            .insert("gg-sans-mono".into(), FontData::from_static(mono));
+        fonts
+            .families
+            .entry(FontFamily::Monospace)
+            .or_default()
+            .insert(0, "gg-sans-mono".into());
     }
     for (name, path, primary) in candidates {
-        let Some(data) = font_file(path) else { continue };
+        let Some(data) = font_file(path) else {
+            continue;
+        };
         fonts.font_data.insert(name.to_string(), data);
         let family = fonts.families.entry(FontFamily::Proportional).or_default();
         if *primary {
@@ -902,52 +1393,94 @@ pub fn install_fonts(ctx: &egui::Context) {
 
     // A real bold face for **bold**, names and headings. Always defined (it
     // falls back to the regular fonts) because egui panics on unknown families.
-    let mut bold = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
+    let mut bold = fonts
+        .families
+        .get(&FontFamily::Proportional)
+        .cloned()
+        .unwrap_or_default();
     if cfg!(windows) {
         if let Some(data) = font_file("C:\\Windows\\Fonts\\segoeuib.ttf") {
             fonts.font_data.insert("segoe-ui-bold".into(), data);
             bold.insert(0, "segoe-ui-bold".into());
         }
         if let Some(data) = font_file("C:\\Windows\\Fonts\\arialbd.ttf") {
-            fonts.font_data.insert("arial-rtl-bold".into(), data.only(hebrew_or_arabic));
+            fonts
+                .font_data
+                .insert("arial-rtl-bold".into(), data.only(hebrew_or_arabic));
             bold.insert(0, "arial-rtl-bold".into());
         }
     }
-    let heavy = gg_heavy.as_ref().and_then(|p| font_file(&p.to_string_lossy())).or_else(|| EMBEDDED_GG_SANS.map(|(_, semibold, _)| FontData::from_static(semibold)));
+    let heavy = gg_heavy
+        .as_ref()
+        .and_then(|p| font_file(&p.to_string_lossy()))
+        .or_else(|| EMBEDDED_GG_SANS.map(|(_, semibold, _)| FontData::from_static(semibold)));
     if let Some(data) = heavy {
         fonts.font_data.insert("gg-sans-heavy".into(), data);
         bold.insert(0, "gg-sans-heavy".into());
     }
     fonts.families.insert(FontFamily::Name(BOLD.into()), bold);
     // Medium (500); the regular fonts stand in without it.
-    let mut medium = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
+    let mut medium = fonts
+        .families
+        .get(&FontFamily::Proportional)
+        .cloned()
+        .unwrap_or_default();
     if let Some(bytes) = EMBEDDED_GG_SANS_MEDIUM {
-        fonts.font_data.insert("gg-sans-medium".into(), FontData::from_static(bytes));
+        fonts
+            .font_data
+            .insert("gg-sans-medium".into(), FontData::from_static(bytes));
         medium.insert(0, "gg-sans-medium".into());
     }
-    fonts.families.insert(FontFamily::Name(MEDIUM.into()), medium);
+    fonts
+        .families
+        .insert(FontFamily::Name(MEDIUM.into()), medium);
 
     // Message markup: Bold (700), Italic and Bold Italic. Always defined;
     // without the files they fall back to semibold / the regular fonts.
-    let regular = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
-    let heavy = fonts.families.get(&FontFamily::Name(BOLD.into())).cloned().unwrap_or_default();
+    let regular = fonts
+        .families
+        .get(&FontFamily::Proportional)
+        .cloned()
+        .unwrap_or_default();
+    let heavy = fonts
+        .families
+        .get(&FontFamily::Name(BOLD.into()))
+        .cloned()
+        .unwrap_or_default();
     let (mut strong, mut italic, mut strong_italic) = (heavy.clone(), regular, heavy);
     if let Some((bold, ital, bold_ital)) = EMBEDDED_GG_SANS_STYLES {
-        for (key, bytes, family) in [("gg-sans-bold", bold, &mut strong), ("gg-sans-italic", ital, &mut italic), ("gg-sans-bold-italic", bold_ital, &mut strong_italic)] {
-            fonts.font_data.insert(key.into(), FontData::from_static(bytes));
+        for (key, bytes, family) in [
+            ("gg-sans-bold", bold, &mut strong),
+            ("gg-sans-italic", ital, &mut italic),
+            ("gg-sans-bold-italic", bold_ital, &mut strong_italic),
+        ] {
+            fonts
+                .font_data
+                .insert(key.into(), FontData::from_static(bytes));
             family.insert(0, key.into());
         }
     }
-    fonts.families.insert(FontFamily::Name(STRONG.into()), strong.clone());
-    fonts.families.insert(FontFamily::Name(ITALIC.into()), italic);
-    fonts.families.insert(FontFamily::Name(STRONG_ITALIC.into()), strong_italic.clone());
+    fonts
+        .families
+        .insert(FontFamily::Name(STRONG.into()), strong.clone());
+    fonts
+        .families
+        .insert(FontFamily::Name(ITALIC.into()), italic);
+    fonts.families.insert(
+        FontFamily::Name(STRONG_ITALIC.into()),
+        strong_italic.clone(),
+    );
 
     // Discord's display face for badge names ("ABC Ginto Discord Nord": Bold,
     // Bold Italic and Black Italic), falling back to gg sans in the same style.
-    for (key, bytes, fallback) in
-        [(GINTO_BOLD, GINTO_NORD_700, &strong), (GINTO_BOLD_ITALIC, GINTO_NORD_700I, &strong_italic), (GINTO_BLACK_ITALIC, GINTO_NORD_900I, &strong_italic)]
-    {
-        fonts.font_data.insert(key.into(), FontData::from_static(bytes));
+    for (key, bytes, fallback) in [
+        (GINTO_BOLD, GINTO_NORD_700, &strong),
+        (GINTO_BOLD_ITALIC, GINTO_NORD_700I, &strong_italic),
+        (GINTO_BLACK_ITALIC, GINTO_NORD_900I, &strong_italic),
+    ] {
+        fonts
+            .font_data
+            .insert(key.into(), FontData::from_static(bytes));
         let mut family = vec![key.to_string()];
         family.extend(fallback.iter().cloned());
         fonts.families.insert(FontFamily::Name(key.into()), family);
@@ -955,14 +1488,22 @@ pub fn install_fonts(ctx: &egui::Context) {
 
     // Nitro display-name fonts: a family per Discord font id, falling back to
     // the UI fonts for characters the display font lacks.
-    let fallback = fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
+    let fallback = fonts
+        .families
+        .get(&FontFamily::Proportional)
+        .cloned()
+        .unwrap_or_default();
     let mut ids = Vec::new();
     for (id, bytes) in DNS_FONTS {
         let key = format!("dns-{id}");
-        fonts.font_data.insert(key.clone(), FontData::from_static(bytes));
+        fonts
+            .font_data
+            .insert(key.clone(), FontData::from_static(bytes));
         let mut family = vec![key.clone()];
         family.extend(fallback.iter().cloned());
-        fonts.families.insert(FontFamily::Name(key.as_str().into()), family);
+        fonts
+            .families
+            .insert(FontFamily::Name(key.as_str().into()), family);
         ids.push(*id);
     }
     let _ = DNS_IDS.set(ids);
@@ -971,20 +1512,34 @@ pub fn install_fonts(ctx: &egui::Context) {
     // code points RustCord uses plus a few new ones); anything they don't
     // cover falls back to Windows' Segoe Fluent Icons, then MDL2 (elsewhere,
     // to Discord's nearest icons).
-    fonts.font_data.insert("discord-icons".into(), FontData::from_static(DISCORD_ICONS));
+    fonts
+        .font_data
+        .insert("discord-icons".into(), FontData::from_static(DISCORD_ICONS));
     let mut icons = vec!["discord-icons".to_string()];
     #[cfg(not(windows))]
     {
-        fonts.font_data.insert("discord-icons-fallback".into(), FontData::from_static(DISCORD_ICONS_FALLBACK));
+        fonts.font_data.insert(
+            "discord-icons-fallback".into(),
+            FontData::from_static(DISCORD_ICONS_FALLBACK),
+        );
         icons.push("discord-icons-fallback".into());
     }
-    for path in ["C:\\Windows\\Fonts\\SegoeIcons.ttf", "C:\\Windows\\Fonts\\segmdl2.ttf"] {
+    for path in [
+        "C:\\Windows\\Fonts\\SegoeIcons.ttf",
+        "C:\\Windows\\Fonts\\segmdl2.ttf",
+    ] {
         if let Some(data) = font_file(path) {
             fonts.font_data.insert(path.into(), data);
             icons.push(path.to_string());
         }
     }
-    icons.extend(fonts.families.get(&FontFamily::Proportional).cloned().unwrap_or_default());
+    icons.extend(
+        fonts
+            .families
+            .get(&FontFamily::Proportional)
+            .cloned()
+            .unwrap_or_default(),
+    );
     fonts.families.insert(FontFamily::Name(ICONS.into()), icons);
     ctx.set_fonts(fonts);
 }
@@ -1009,9 +1564,18 @@ pub const STRONG_ITALIC: &str = "strong-italic";
 pub const GINTO_BOLD: &str = "ginto-700";
 pub const GINTO_BOLD_ITALIC: &str = "ginto-700i";
 pub const GINTO_BLACK_ITALIC: &str = "ginto-900i";
-const GINTO_NORD_700: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/fonts/ginto/ginto-nord-700.ttf"));
-const GINTO_NORD_700I: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/fonts/ginto/ginto-nord-700-italic.ttf"));
-const GINTO_NORD_900I: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/fonts/ginto/ginto-nord-900-italic.ttf"));
+const GINTO_NORD_700: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/fonts/ginto/ginto-nord-700.ttf"
+));
+const GINTO_NORD_700I: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/fonts/ginto/ginto-nord-700-italic.ttf"
+));
+const GINTO_NORD_900I: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/fonts/ginto/ginto-nord-900-italic.ttf"
+));
 
 /// The family for message markup: regular, **bold** (gg sans 700), *italic*
 /// (a real italic face) or both.
@@ -1031,11 +1595,17 @@ pub fn medium(size: f32) -> egui::FontId {
 }
 
 /// Discord's icons (its 24×24 SVGs, as a font).
-const DISCORD_ICONS: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/fonts/discord-icons.ttf"));
+const DISCORD_ICONS: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/fonts/discord-icons.ttf"
+));
 /// Off Windows: Discord's icons at the Segoe code points that Windows' own
 /// icon font draws there.
 #[cfg(not(windows))]
-const DISCORD_ICONS_FALLBACK: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/fonts/discord-icons-fallback.ttf"));
+const DISCORD_ICONS_FALLBACK: &[u8] = include_bytes!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/fonts/discord-icons-fallback.ttf"
+));
 
 pub fn icon_font(size: f32) -> egui::FontId {
     egui::FontId::new(size, FontFamily::Name(ICONS.into()))
@@ -1176,13 +1746,17 @@ pub fn color_for(name: &str) -> Color32 {
         hex(0xed4245),
         hex(0xeb459f),
     ];
-    let h = name.bytes().fold(0u32, |a, b| a.wrapping_mul(31).wrapping_add(b as u32));
+    let h = name
+        .bytes()
+        .fold(0u32, |a, b| a.wrapping_mul(31).wrapping_add(b as u32));
     COLORS[(h % 6) as usize]
 }
 
 #[cfg(test)]
 mod tests {
-    use eframe::egui::epaint::text::{FontData, FontDefinitions, LayoutJob, LayoutSection, TextFormat};
+    use eframe::egui::epaint::text::{
+        FontData, FontDefinitions, LayoutJob, LayoutSection, TextFormat,
+    };
     use eframe::egui::epaint::Fonts;
     use eframe::egui::{FontFamily, FontId};
 
@@ -1199,7 +1773,10 @@ mod tests {
         if std::path::Path::new(r"C:\Windows\Fonts\SansSerifCollection.ttf").exists() {
             chars.push_str("𐙚᭡ꪆᰔᯓ");
         }
-        let missing: String = chars.chars().filter(|c| !ctx.fonts(|f| f.has_glyph(&FontId::proportional(16.0), *c))).collect();
+        let missing: String = chars
+            .chars()
+            .filter(|c| !ctx.fonts(|f| f.has_glyph(&FontId::proportional(16.0), *c)))
+            .collect();
         assert!(missing.is_empty(), "no font for {missing}");
     }
 
@@ -1209,25 +1786,60 @@ mod tests {
     #[test]
     fn hinted_letters_fill_whole_pixels() {
         use eframe::egui::epaint::text::hinted::Hinted;
-        let Ok(bytes) = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/fonts/rrsans/rrsans.ttf")) else { return };
+        let Ok(bytes) = std::fs::read(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/fonts/rrsans/rrsans.ttf"
+        )) else {
+            return;
+        };
         let data: &'static [u8] = Box::leak(bytes.into_boxed_slice());
         let hinted = Hinted::new(data, 0, 16.0).expect("gg sans carries hinting");
         for ch in ['H', 'o', 'l', 'e', 'x'] {
             let r = hinted.raster(hinted.glyph_id(ch).unwrap(), 1.0).unwrap();
-            println!("{ch}: {}x{} at ({}, {})", r.width, r.height, r.min_x, r.min_y);
+            println!(
+                "{ch}: {}x{} at ({}, {})",
+                r.width, r.height, r.min_x, r.min_y
+            );
             for y in 0..r.height {
-                let row: String = (0..r.width).map(|x| format!("{:3} ", (r.coverage[y * r.width + x] * 100.0).round() as i32)).collect();
+                let row: String = (0..r.width)
+                    .map(|x| {
+                        format!(
+                            "{:3} ",
+                            (r.coverage[y * r.width + x] * 100.0).round() as i32
+                        )
+                    })
+                    .collect();
                 println!("  {row}");
             }
         }
         let x = hinted.raster(hinted.glyph_id('x').unwrap(), 1.0).unwrap();
         assert_eq!((x.min_y, x.height), (-8, 8));
         for mode in 0..7u8 {
-            let Some(h) = Hinted::with_mode(data, 0, 16.0, mode) else { continue };
+            let Some(h) = Hinted::with_mode(data, 0, 16.0, mode) else {
+                continue;
+            };
             for ch in ['o', 'H'] {
                 let r = h.raster(h.glyph_id(ch).unwrap(), 1.0).unwrap();
-                let row = |y: usize| -> String { (0..r.width).map(|x| format!("{:3} ", (r.coverage[y * r.width + x] * 100.0).round() as i32)).collect() };
-                println!("mode {mode} {ch}: {}x{} at ({}, {}) | {} | {} | {}", r.width, r.height, r.min_x, r.min_y, row(0), row(1), row(5));
+                let row = |y: usize| -> String {
+                    (0..r.width)
+                        .map(|x| {
+                            format!(
+                                "{:3} ",
+                                (r.coverage[y * r.width + x] * 100.0).round() as i32
+                            )
+                        })
+                        .collect()
+                };
+                println!(
+                    "mode {mode} {ch}: {}x{} at ({}, {}) | {} | {} | {}",
+                    r.width,
+                    r.height,
+                    r.min_x,
+                    r.min_y,
+                    row(0),
+                    row(1),
+                    row(5)
+                );
             }
         }
     }
@@ -1242,10 +1854,16 @@ mod tests {
         let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/fonts/rrsans");
         for file in ["rrsans.ttf", "rrsansmedium.ttf", "rrsanssemibold.ttf"] {
             // The fonts aren't in every checkout.
-            let Ok(bytes) = std::fs::read(format!("{dir}/{file}")) else { continue };
+            let Ok(bytes) = std::fs::read(format!("{dir}/{file}")) else {
+                continue;
+            };
             let mut defs = FontDefinitions::default();
-            defs.font_data.insert("gg".into(), FontData::from_owned(bytes).into());
-            defs.families.entry(FontFamily::Proportional).or_default().insert(0, "gg".into());
+            defs.font_data
+                .insert("gg".into(), FontData::from_owned(bytes).into());
+            defs.families
+                .entry(FontFamily::Proportional)
+                .or_default()
+                .insert(0, "gg".into());
             let fonts = Fonts::new(1.0, 8192, defs);
             let ink = |c: char, size: f32, shift: f32| -> f32 {
                 let text = c.to_string();
@@ -1253,7 +1871,10 @@ mod tests {
                     sections: vec![LayoutSection {
                         leading_space: shift,
                         byte_range: 0..text.len(),
-                        format: TextFormat { font_id: FontId::proportional(size), ..Default::default() },
+                        format: TextFormat {
+                            font_id: FontId::proportional(size),
+                            ..Default::default()
+                        },
                     }],
                     text,
                     ..Default::default()
@@ -1266,7 +1887,8 @@ mod tests {
                     for x in uv.min[0]..uv.max[0] {
                         // (The atlas keeps opacity: back to coverage.)
                         let opacity = image.pixels[y as usize * image.size[0] + x as usize];
-                        sum += (opacity as f32 / 255.0).powf(1.0 / eframe::egui::epaint::FontImage::GAMMA);
+                        sum += (opacity as f32 / 255.0)
+                            .powf(1.0 / eframe::egui::epaint::FontImage::GAMMA);
                     }
                 }
                 sum
@@ -1294,11 +1916,17 @@ mod tests {
     fn right_to_left_text_is_reordered() {
         let fonts = Fonts::new(1.0, 1024, FontDefinitions::default());
         let text = "ab \u{5d0}\u{5d1}\u{5d2} cd";
-        let galley = fonts.layout_job(LayoutJob::single_section(text.into(), TextFormat::default()));
+        let galley = fonts.layout_job(LayoutJob::single_section(
+            text.into(),
+            TextFormat::default(),
+        ));
         let row = &galley.rows[0];
         assert_eq!(row.text(), text);
         let x: Vec<f32> = row.glyphs.iter().map(|g| g.pos.x).collect();
-        assert!(x[0] < x[1] && x[1] < x[2] && x[2] < x[5] && x[5] < x[4] && x[4] < x[3] && x[3] < x[6], "{x:?}");
+        assert!(
+            x[0] < x[1] && x[1] < x[2] && x[2] < x[5] && x[5] < x[4] && x[4] < x[3] && x[3] < x[6],
+            "{x:?}"
+        );
         assert!(row.glyphs[3].is_rtl() && !row.glyphs[0].is_rtl() && !row.glyphs[6].is_rtl());
         assert_eq!(row.x_offset(3), row.glyphs[3].max_x());
         // A right-to-left letter's right half is before it, its left half after.
@@ -1307,9 +1935,15 @@ mod tests {
         assert_eq!(row.char_at(row.glyphs[5].pos.x + 0.5), 6);
 
         // Left-to-right text keeps its order and level.
-        let galley = fonts.layout_job(LayoutJob::single_section("Hello, world".into(), TextFormat::default()));
+        let galley = fonts.layout_job(LayoutJob::single_section(
+            "Hello, world".into(),
+            TextFormat::default(),
+        ));
         assert!(galley.rows[0].glyphs.iter().all(|g| g.bidi_level == 0));
-        assert!(galley.rows[0].glyphs.windows(2).all(|w| w[0].pos.x < w[1].pos.x));
+        assert!(galley.rows[0]
+            .glyphs
+            .windows(2)
+            .all(|w| w[0].pos.x < w[1].pos.x));
     }
 
     /// Arabic letters join (issue #13: a word came out as separate letters):
@@ -1320,8 +1954,13 @@ mod tests {
         let ctx = eframe::egui::Context::default();
         super::install_fonts(&ctx);
         let _ = ctx.run(Default::default(), |_| {});
-        let format = TextFormat { font_id: FontId::proportional(16.0), ..Default::default() };
-        let layout = |text: &str| ctx.fonts(|f| f.layout_job(LayoutJob::single_section(text.into(), format.clone())));
+        let format = TextFormat {
+            font_id: FontId::proportional(16.0),
+            ..Default::default()
+        };
+        let layout = |text: &str| {
+            ctx.fonts(|f| f.layout_job(LayoutJob::single_section(text.into(), format.clone())))
+        };
 
         let word = "\u{633}\u{644}\u{627}\u{645}"; // salam
         let galley = layout(word);
@@ -1329,16 +1968,31 @@ mod tests {
         assert_eq!(row.text(), word);
         assert!(row.glyphs.iter().all(|g| g.is_rtl()));
         // The first letter is the rightmost.
-        let lefts: Vec<f32> = row.glyphs.iter().filter(|g| 0.0 < g.advance_width).map(|g| g.pos.x).collect();
+        let lefts: Vec<f32> = row
+            .glyphs
+            .iter()
+            .filter(|g| 0.0 < g.advance_width)
+            .map(|g| g.pos.x)
+            .collect();
         assert!(lefts.windows(2).all(|w| w[0] > w[1]), "{lefts:?}");
         // Joined letters take other forms, so other widths, than alone.
-        let alone: f32 = word.chars().map(|c| layout(&c.to_string()).rows[0].glyphs[0].advance_width).sum();
+        let alone: f32 = word
+            .chars()
+            .map(|c| layout(&c.to_string()).rows[0].glyphs[0].advance_width)
+            .sum();
         let joined: f32 = row.glyphs.iter().map(|g| g.advance_width).sum();
-        assert!((joined - alone).abs() > 1.0, "joined {joined}, alone {alone}");
+        assert!(
+            (joined - alone).abs() > 1.0,
+            "joined {joined}, alone {alone}"
+        );
         // As wide as Chrome draws it with Discord's font list (measured on
         // Discord web: 30.188 px).
         let galley = layout("\u{645}\u{631}\u{62d}\u{628}\u{627}");
-        assert!((galley.rows[0].rect.width() - 30.188).abs() < 0.6, "{}", galley.rows[0].rect.width());
+        assert!(
+            (galley.rows[0].rect.width() - 30.188).abs() < 0.6,
+            "{}",
+            galley.rows[0].rect.width()
+        );
     }
 
     /// Arabic, Latin, Hebrew and digits in one line land where Chrome puts
@@ -1350,7 +2004,10 @@ mod tests {
         let ctx = eframe::egui::Context::default();
         super::install_fonts(&ctx);
         let _ = ctx.run(Default::default(), |_| {});
-        let format = TextFormat { font_id: FontId::proportional(16.0), ..Default::default() };
+        let format = TextFormat {
+            font_id: FontId::proportional(16.0),
+            ..Default::default()
+        };
         let text = "\u{645}\u{631}\u{62d}\u{628}\u{627} \u{628}\u{627}\u{644}\u{639}\u{627}\u{644}\u{645}\u{60c} \u{643}\u{64a}\u{641} \u{62d}\u{627}\u{644}\u{643}\u{61f} \u{2014} Hello \u{5e9}\u{5dc}\u{5d5}\u{5dd} \u{5e2}\u{5d5}\u{5dc}\u{5dd} 123";
         let galley = ctx.fonts(|f| f.layout_job(LayoutJob::single_section(text.into(), format)));
         let row = &galley.rows[0];
@@ -1358,8 +2015,20 @@ mod tests {
             let i = text.chars().position(|x| x == c).unwrap();
             row.glyphs[i].pos.x
         };
-        for (c, chrome) in [('\u{61f}', 0.0), ('\u{645}', 122.7), ('\u{2014}', 132.6), ('H', 148.7), ('1', 187.3), ('\u{5e2}', 234.5), ('\u{5e9}', 267.4)] {
-            assert!((left(c) - chrome).abs() < 2.5, "{c:?} at {} (Chrome {chrome})", left(c));
+        for (c, chrome) in [
+            ('\u{61f}', 0.0),
+            ('\u{645}', 122.7),
+            ('\u{2014}', 132.6),
+            ('H', 148.7),
+            ('1', 187.3),
+            ('\u{5e2}', 234.5),
+            ('\u{5e9}', 267.4),
+        ] {
+            assert!(
+                (left(c) - chrome).abs() < 2.5,
+                "{c:?} at {} (Chrome {chrome})",
+                left(c)
+            );
         }
     }
 }

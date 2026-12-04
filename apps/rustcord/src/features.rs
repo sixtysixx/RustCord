@@ -18,10 +18,18 @@ pub struct PinConfirm {
 const MAX_UPLOADS: usize = 10;
 
 pub enum PickerTarget {
-    React { channel: Id, msg: Id },
+    React {
+        channel: Id,
+        msg: Id,
+    },
     /// A reaction to someone's custom status (it goes to your DM with them).
-    StatusReact { user: Id, status: String },
-    Insert { channel: Id },
+    StatusReact {
+        user: Id,
+        status: String,
+    },
+    Insert {
+        channel: Id,
+    },
     /// The emoji beside one of the poll draft's answers.
     PollAnswer(usize),
 }
@@ -272,16 +280,40 @@ pub struct AccountMenu {
 /// Dialogs opened from the server menu and channel gear.
 #[derive(Clone, Debug)]
 pub enum ServerDialog {
-    EditChannel { channel: Id, name: String, topic: String, slowmode: u32, nsfw: bool, confirm_delete: bool },
+    EditChannel {
+        channel: Id,
+        name: String,
+        topic: String,
+        slowmode: u32,
+        nsfw: bool,
+        confirm_delete: bool,
+    },
     /// `category`: making a category rather than a channel.
     /// `kind`: 0 text, 2 voice, 15 forum. `private`: hidden from @everyone.
-    CreateChannel { guild: Id, parent: Option<Id>, name: String, kind: u8, private: bool, category: bool },
+    CreateChannel {
+        guild: Id,
+        parent: Option<Id>,
+        name: String,
+        kind: u8,
+        private: bool,
+        category: bool,
+    },
     /// "Edit Per-server Profile": nickname, and with Nitro the server's own
     /// pronouns and bio (`None` until your server profile has loaded).
-    Nickname { guild: Id, nick: String, pronouns: Option<String>, bio: Option<String> },
-    LeaveServer { guild: Id },
+    Nickname {
+        guild: Id,
+        nick: String,
+        pronouns: Option<String>,
+        bio: Option<String>,
+    },
+    LeaveServer {
+        guild: Id,
+    },
     /// The channel menu's "Delete Channel" confirmation.
-    DeleteChannel { channel: Id, category: bool },
+    DeleteChannel {
+        channel: Id,
+        category: bool,
+    },
 }
 
 /// What "Add a Server" asks Discord for (kept to send again after a captcha).
@@ -290,7 +322,11 @@ pub enum AddServerRequest {
     /// `POST /guilds` with this body.
     Create(serde_json::Value),
     /// Accept invite `code`; `input` is what was typed.
-    Join { code: String, input: String, session: Option<String> },
+    Join {
+        code: String,
+        input: String,
+        session: Option<String>,
+    },
 }
 
 /// An image (or GIF clip) open in the in-app media viewer.
@@ -324,7 +360,11 @@ pub struct GifPicker {
 #[derive(Clone)]
 pub enum PickedEmoji {
     Unicode(String),
-    Custom { id: Id, name: String, animated: bool },
+    Custom {
+        id: Id,
+        name: String,
+        animated: bool,
+    },
 }
 
 fn frequent_path(dir: Option<&Path>) -> Option<PathBuf> {
@@ -336,7 +376,12 @@ pub fn load_frequent(dir: Option<&Path>) -> Vec<String> {
         .and_then(|p| std::fs::read_to_string(p).ok())
         .and_then(|s| serde_json::from_str::<Vec<String>>(&s).ok())
         .filter(|v| !v.is_empty())
-        .unwrap_or_else(|| crate::emoji_data::DEFAULT_FREQUENT.iter().map(|s| s.to_string()).collect())
+        .unwrap_or_else(|| {
+            crate::emoji_data::DEFAULT_FREQUENT
+                .iter()
+                .map(|s| s.to_string())
+                .collect()
+        })
 }
 
 /// Settings → Account: the change being made (username, email, password,
@@ -495,7 +540,12 @@ pub struct Experiments {
 
 impl Default for Experiments {
     fn default() -> Self {
-        Self { spam_warnings: true, request_log: false, spotify_player: false, emoji_sync: false }
+        Self {
+            spam_warnings: true,
+            request_log: false,
+            spotify_player: false,
+            emoji_sync: false,
+        }
     }
 }
 
@@ -513,7 +563,12 @@ impl LocalPrefs {
 
 impl Default for LocalPrefs {
     fn default() -> Self {
-        Self { zoom: 1.0, reduced_motion: false, hour24: false, sidebar_width: crate::ui::SIDEBAR_DEFAULT, theme_color: None,
+        Self {
+            zoom: 1.0,
+            reduced_motion: false,
+            hour24: false,
+            sidebar_width: crate::ui::SIDEBAR_DEFAULT,
+            theme_color: None,
             spellcheck: true,
             // Off until switched on: it contacts RustCord's own server.
             share_rustcord: false,
@@ -584,8 +639,10 @@ pub struct AccountTheme {
 static PREFS_SEEN: std::sync::Mutex<Option<serde_json::Value>> = std::sync::Mutex::new(None);
 
 pub fn load_prefs(dir: Option<&Path>) -> LocalPrefs {
-    let prefs: LocalPrefs =
-        dir.and_then(|d| std::fs::read_to_string(d.join("prefs.json")).ok()).and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+    let prefs: LocalPrefs = dir
+        .and_then(|d| std::fs::read_to_string(d.join("prefs.json")).ok())
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default();
     if let (Ok(mut seen), Ok(v)) = (PREFS_SEEN.lock(), serde_json::to_value(&prefs)) {
         *seen = Some(v);
     }
@@ -594,10 +651,16 @@ pub fn load_prefs(dir: Option<&Path>) -> LocalPrefs {
 
 pub fn save_prefs(dir: Option<&Path>, prefs: &LocalPrefs) {
     let Some(d) = dir else { return };
-    let Ok(now) = serde_json::to_value(prefs) else { return };
+    let Ok(now) = serde_json::to_value(prefs) else {
+        return;
+    };
     let f = d.join("prefs.json");
-    let Ok(mut seen) = PREFS_SEEN.lock() else { return };
-    let on_disk = std::fs::read_to_string(&f).ok().and_then(|s| serde_json::from_str(&s).ok());
+    let Ok(mut seen) = PREFS_SEEN.lock() else {
+        return;
+    };
+    let on_disk = std::fs::read_to_string(&f)
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok());
     let merged = merge_changed(on_disk, seen.as_ref(), &now);
     let _ = std::fs::create_dir_all(d);
     if let Ok(s) = serde_json::to_string_pretty(&merged) {
@@ -611,8 +674,16 @@ pub fn save_prefs(dir: Option<&Path>, prefs: &LocalPrefs) {
 
 /// `on_disk` with the fields of `now` that differ from `seen` (all of `now`
 /// when there's no file or nothing was seen yet).
-fn merge_changed(on_disk: Option<serde_json::Value>, seen: Option<&serde_json::Value>, now: &serde_json::Value) -> serde_json::Value {
-    let (Some(serde_json::Value::Object(mut disk)), Some(serde_json::Value::Object(seen)), serde_json::Value::Object(now)) = (on_disk, seen, now)
+fn merge_changed(
+    on_disk: Option<serde_json::Value>,
+    seen: Option<&serde_json::Value>,
+    now: &serde_json::Value,
+) -> serde_json::Value {
+    let (
+        Some(serde_json::Value::Object(mut disk)),
+        Some(serde_json::Value::Object(seen)),
+        serde_json::Value::Object(now),
+    ) = (on_disk, seen, now)
     else {
         return now.clone();
     };
@@ -645,12 +716,15 @@ pub struct NavState {
 /// The file an account's place is kept in: `nav.json` in its config folder,
 /// or RUSTCORD_DEV_NAV's file (test windows, so they never touch yours).
 pub fn nav_file(account: Option<Id>) -> Option<PathBuf> {
-    crate::diagnostics::dev_var_os("RUSTCORD_DEV_NAV").map(PathBuf::from).or_else(|| crate::accounts::config_folder(account?).map(|d| d.join("nav.json")))
+    crate::diagnostics::dev_var_os("RUSTCORD_DEV_NAV")
+        .map(PathBuf::from)
+        .or_else(|| crate::accounts::config_folder(account?).map(|d| d.join("nav.json")))
 }
 
 /// None when there's no saved place yet (first run).
 pub fn load_nav(file: Option<&Path>) -> Option<NavState> {
-    file.and_then(|f| std::fs::read_to_string(f).ok()).and_then(|s| serde_json::from_str(&s).ok())
+    file.and_then(|f| std::fs::read_to_string(f).ok())
+        .and_then(|s| serde_json::from_str(&s).ok())
 }
 
 pub fn save_nav(file: Option<&Path>, nav: &NavState) {
@@ -671,11 +745,18 @@ pub fn apply_prefs(ctx: &egui::Context, prefs: &LocalPrefs) {
     use std::sync::atomic::Ordering::Relaxed;
     // Dev aid: RUSTCORD_DEV_ZOOM=1 shows this window at that zoom whatever the
     // saved one (pixel comparisons with Discord; nothing is written).
-    let zoom = crate::diagnostics::dev_var("RUSTCORD_DEV_ZOOM").ok().and_then(|z| z.parse().ok()).unwrap_or(prefs.zoom);
+    let zoom = crate::diagnostics::dev_var("RUSTCORD_DEV_ZOOM")
+        .ok()
+        .and_then(|z| z.parse().ok())
+        .unwrap_or(prefs.zoom);
     if (ctx.zoom_factor() - zoom).abs() > 0.001 {
         ctx.set_zoom_factor(zoom);
     }
-    let reduced = if prefs.reduced_motion_sync { !crate::tray::system_animations() } else { prefs.reduced_motion };
+    let reduced = if prefs.reduced_motion_sync {
+        !crate::tray::system_animations()
+    } else {
+        prefs.reduced_motion
+    };
     crate::ui::REDUCED_MOTION.store(reduced, Relaxed);
     crate::ui::motion::ENABLED.store(prefs.open_animations, Relaxed);
     crate::ui::CHAT_TEXT.store(prefs.chat_font_size.clamp(12.0, 24.0).to_bits(), Relaxed);
@@ -689,7 +770,15 @@ pub fn apply_prefs(ctx: &egui::Context, prefs: &LocalPrefs) {
     crate::ui::DENSITY.store(prefs.ui_density.min(2), Relaxed);
     crate::ui::COMPACT_AVATARS.store(prefs.compact_avatars, Relaxed);
     crate::ui::PROFILE_THEMES.store(prefs.profile_themes, Relaxed);
-    crate::ui::CUSTOM_SATURATION.store(if prefs.saturation_custom { prefs.saturation.clamp(0.0, 1.0) } else { 1.0 }.to_bits(), Relaxed);
+    crate::ui::CUSTOM_SATURATION.store(
+        if prefs.saturation_custom {
+            prefs.saturation.clamp(0.0, 1.0)
+        } else {
+            1.0
+        }
+        .to_bits(),
+        Relaxed,
+    );
     crate::ui::HIDE_INVITES.store(prefs.streaming_hides(|p| p.streamer_hide_invites), Relaxed);
     crate::ui::IMAGE_ALT.store(prefs.image_descriptions, Relaxed);
     crate::ui::LEGACY_INPUT.store(prefs.legacy_chat_input, Relaxed);
@@ -719,7 +808,9 @@ pub fn save_open_folders(dir: Option<&Path>, open: &std::collections::HashSet<u6
 
 fn is_image_name(name: &str) -> bool {
     let n = name.to_ascii_lowercase();
-    [".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp"].iter().any(|e| n.ends_with(e))
+    [".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp"]
+        .iter()
+        .any(|e| n.ends_with(e))
 }
 
 impl RustCord {
@@ -746,10 +837,16 @@ impl RustCord {
         let ch = channel.and_then(|c| self.store.channels.get(&c));
         let here = ch.and_then(|c| c.guild_id);
         let external = match ch.filter(|c| c.guild_id.is_some()) {
-            Some(c) => self.store.channel_perms(c).map_or(true, |p| p & discord::model::permissions::USE_EXTERNAL_EMOJIS != 0),
+            Some(c) => self.store.channel_perms(c).map_or(true, |p| {
+                p & discord::model::permissions::USE_EXTERNAL_EMOJIS != 0
+            }),
             None => true,
         };
-        EmojiRules { here, nitro: self.has_nitro(), external }
+        EmojiRules {
+            here,
+            nitro: self.has_nitro(),
+            external,
+        }
     }
 
     /// Whether the server emoji `id` can be used in `channel`. An emoji not
@@ -759,7 +856,13 @@ impl RustCord {
         self.store
             .guilds
             .iter()
-            .find_map(|(gid, g)| g.guild.emojis.iter().find(|e| e.id == Some(id)).map(|e| rules.access(*gid, e.animated, e.managed)))
+            .find_map(|(gid, g)| {
+                g.guild
+                    .emojis
+                    .iter()
+                    .find(|e| e.id == Some(id))
+                    .map(|e| rules.access(*gid, e.animated, e.managed))
+            })
             .unwrap_or(EmojiAccess::Locked)
     }
 
@@ -775,11 +878,15 @@ impl RustCord {
 
     /// Apply a pick: react, or insert into the composer.
     pub fn pick_emoji(&mut self, picked: PickedEmoji, keep_open: bool) {
-        let Some(picker) = self.emoji_picker.as_ref() else { return };
+        let Some(picker) = self.emoji_picker.as_ref() else {
+            return;
+        };
         // (The pickers don't offer these; a Nitro-locked emoji would reach
         // Discord as plain ":name:" text.)
         if let PickedEmoji::Custom { id, .. } = &picked {
-            if self.custom_emoji_access(*id, picker.target.channel(self.compose.poll.as_ref())) != EmojiAccess::Usable {
+            if self.custom_emoji_access(*id, picker.target.channel(self.compose.poll.as_ref()))
+                != EmojiAccess::Usable
+            {
                 return;
             }
         }
@@ -790,13 +897,23 @@ impl RustCord {
             }
             (PickerTarget::React { channel, msg }, PickedEmoji::Custom { id, name, animated }) => {
                 let (c, m) = (*channel, *msg);
-                self.add_reaction(c, m, ReactionEmoji { id: Some(*id), name: Some(name.clone()), animated: *animated });
+                self.add_reaction(
+                    c,
+                    m,
+                    ReactionEmoji {
+                        id: Some(*id),
+                        name: Some(name.clone()),
+                        animated: *animated,
+                    },
+                );
             }
             (PickerTarget::StatusReact { user, status }, _) => {
                 let (user, status) = (*user, status.clone());
                 let emoji = match &picked {
                     PickedEmoji::Unicode(e) => e.clone(),
-                    PickedEmoji::Custom { id, name, animated } => format!("<{}:{name}:{id}>", if *animated { "a" } else { "" }),
+                    PickedEmoji::Custom { id, name, animated } => {
+                        format!("<{}:{name}:{id}>", if *animated { "a" } else { "" })
+                    }
                 };
                 self.emoji_picker = None;
                 self.status_interaction(user, &status, "Reacted", &emoji);
@@ -804,7 +921,12 @@ impl RustCord {
             }
             (PickerTarget::PollAnswer(i), _) => {
                 let i = *i;
-                if let Some(a) = self.compose.poll.as_mut().and_then(|p| p.answers.get_mut(i)) {
+                if let Some(a) = self
+                    .compose
+                    .poll
+                    .as_mut()
+                    .and_then(|p| p.answers.get_mut(i))
+                {
                     a.1 = Some(picked.clone());
                 }
                 self.emoji_picker = None;
@@ -814,7 +936,9 @@ impl RustCord {
                 // The composer draws <:name:id> tokens as the emoji image, like Discord.
                 let text = match &picked {
                     PickedEmoji::Unicode(e) => e.clone(),
-                    PickedEmoji::Custom { id, name, animated } => format!("<{}:{name}:{id}>", if *animated { "a" } else { "" }),
+                    PickedEmoji::Custom { id, name, animated } => {
+                        format!("<{}:{name}:{id}>", if *animated { "a" } else { "" })
+                    }
                 };
                 let draft = self.drafts.entry(*channel).or_default();
                 draft.push_str(&text);
@@ -836,7 +960,12 @@ impl RustCord {
             .is_some_and(|m| m.reactions.iter().any(|r| r.me && r.emoji.same(&emoji)));
         if !already {
             self.track_reaction(&emoji);
-            self.backend.send(Command::React { channel, msg, emoji, add: true });
+            self.backend.send(Command::React {
+                channel,
+                msg,
+                emoji,
+                add: true,
+            });
         }
     }
 
@@ -862,7 +991,12 @@ impl RustCord {
                     })
                 });
                 if let Some(e) = found {
-                    return Some(format!("<{}:{}:{}>", if e.animated { "a" } else { "" }, name, e.id.unwrap_or_default()));
+                    return Some(format!(
+                        "<{}:{}:{}>",
+                        if e.animated { "a" } else { "" },
+                        name,
+                        e.id.unwrap_or_default()
+                    ));
                 }
             }
             crate::emoji::by_any_name(name)
@@ -901,7 +1035,12 @@ impl RustCord {
             let after = &rest[1..];
             let len = after.find(':').filter(|&l| (2..=32).contains(&l));
             match len {
-                Some(l) if !in_code && after[..l].chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '_' || ch == '-') => {
+                Some(l)
+                    if !in_code
+                        && after[..l]
+                            .chars()
+                            .all(|ch| ch.is_ascii_alphanumeric() || ch == '_' || ch == '-') =>
+                {
                     match lookup(&after[..l]) {
                         Some(rep) => {
                             out.push_str(&rep);
@@ -927,10 +1066,20 @@ impl RustCord {
 
     /// A file for the next message. How big it may be is Discord's call
     /// (Nitro, server boosts, rollouts): it says so when the message is sent.
-    pub fn add_upload(&mut self, channel: Id, name: String, data: discord::model::UploadData, size: u64) {
+    pub fn add_upload(
+        &mut self,
+        channel: Id,
+        name: String,
+        data: discord::model::UploadData,
+        size: u64,
+    ) {
         // Like Discord: no files where you can't attach them (the message
         // would be refused with "Missing Permissions" once sent).
-        let perms = self.store.channels.get(&channel).and_then(|c| self.store.channel_perms(c));
+        let perms = self
+            .store
+            .channels
+            .get(&channel)
+            .and_then(|c| self.store.channel_perms(c));
         if perms.is_some_and(|p| p & discord::model::permissions::ATTACH_FILES == 0) {
             self.toast("You don't have permission to attach files", true);
             return;
@@ -954,27 +1103,39 @@ impl RustCord {
     /// Bytes already in memory (a pasted picture).
     pub fn add_upload_bytes(&mut self, channel: Id, name: String, bytes: Vec<u8>) {
         let size = bytes.len() as u64;
-        self.add_upload(channel, name, discord::model::UploadData::Memory(bytes.into()), size);
+        self.add_upload(
+            channel,
+            name,
+            discord::model::UploadData::Memory(bytes.into()),
+            size,
+        );
     }
 
     /// Files or a picture pasted into the message box: uploads, like Discord.
     pub fn add_clip(&mut self, channel: Id, clip: crate::clipboard::Clip) {
         match clip {
             crate::clipboard::Clip::Files(paths) => self.add_upload_paths(channel, paths),
-            crate::clipboard::Clip::Image(png) => self.add_upload_bytes(channel, "image.png".into(), png),
+            crate::clipboard::Clip::Image(png) => {
+                self.add_upload_bytes(channel, "image.png".into(), png)
+            }
             crate::clipboard::Clip::Text(_) => {}
         }
     }
 
     pub fn add_upload_paths(&mut self, channel: Id, paths: Vec<PathBuf>) {
         for path in paths {
-            let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "file".into());
+            let name = path
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_else(|| "file".into());
             // Pictures are read for their preview; anything else is read
             // while it's sent.
             let read = if is_image_name(&name) {
-                std::fs::read(&path).map(|b| (b.len() as u64, discord::model::UploadData::Memory(b.into())))
+                std::fs::read(&path)
+                    .map(|b| (b.len() as u64, discord::model::UploadData::Memory(b.into())))
             } else {
-                std::fs::metadata(&path).map(|m| (m.len(), discord::model::UploadData::Disk(path.clone())))
+                std::fs::metadata(&path)
+                    .map(|m| (m.len(), discord::model::UploadData::Disk(path.clone())))
             };
             match read {
                 Ok((size, data)) => self.add_upload(channel, name, data, size),
@@ -985,7 +1146,10 @@ impl RustCord {
 
     /// Native file dialog (the composer's "+" button).
     pub fn pick_files(&mut self, channel: Id) {
-        if let Some(paths) = rfd::FileDialog::new().set_title("Upload a file").pick_files() {
+        if let Some(paths) = rfd::FileDialog::new()
+            .set_title("Upload a file")
+            .pick_files()
+        {
             self.add_upload_paths(channel, paths);
         }
     }
@@ -1012,12 +1176,26 @@ impl RustCord {
     // ---- message actions --------------------------------------------------
 
     pub fn start_forward(&mut self, channel: Id, msg: Id) {
-        self.forward = Some(ForwardState { share: None, channel, msg, search: String::new(), note: String::new(), target: None });
+        self.forward = Some(ForwardState {
+            share: None,
+            channel,
+            msg,
+            search: String::new(),
+            note: String::new(),
+            target: None,
+        });
     }
 
     /// "Share Profile": pick where their profile link goes.
     pub fn start_share(&mut self, link: String) {
-        self.forward = Some(ForwardState { share: Some(link), channel: Id(0), msg: Id(0), search: String::new(), note: String::new(), target: None });
+        self.forward = Some(ForwardState {
+            share: Some(link),
+            channel: Id(0),
+            msg: Id(0),
+            search: String::new(),
+            note: String::new(),
+            target: None,
+        });
     }
 
     pub fn send_forward(&mut self) {
@@ -1034,27 +1212,47 @@ impl RustCord {
             Id(Id::from_timestamp_ms(ms).0 | n).to_string()
         };
         let message = match &f.share {
-            Some(text) => OutgoingMessage { channel_id: target, content: text.clone(), nonce: nonce(), ..Default::default() },
+            Some(text) => OutgoingMessage {
+                channel_id: target,
+                content: text.clone(),
+                nonce: nonce(),
+                ..Default::default()
+            },
             None => OutgoingMessage {
                 channel_id: target,
                 nonce: nonce(),
-                message_reference: Some(MessageReference { kind: 1, message_id: f.msg, channel_id: f.channel, guild_id }),
+                message_reference: Some(MessageReference {
+                    kind: 1,
+                    message_id: f.msg,
+                    channel_id: f.channel,
+                    guild_id,
+                }),
                 ..Default::default()
             },
         };
         self.backend.send(Command::Send(message));
         if !f.note.trim().is_empty() {
-            let mut note = OutgoingMessage { channel_id: target, content: f.note.trim().to_string(), nonce: nonce(), ..Default::default() };
+            let mut note = OutgoingMessage {
+                channel_id: target,
+                content: f.note.trim().to_string(),
+                nonce: nonce(),
+                ..Default::default()
+            };
             if self.rencord.before_send(&mut note) {
                 self.backend.send(Command::Send(note));
             }
         }
-        self.toast(format!("Forwarded to {}", self.destination_name(target)), false);
+        self.toast(
+            format!("Forwarded to {}", self.destination_name(target)),
+            false,
+        );
     }
 
     pub fn destination_name(&self, channel: Id) -> String {
         match self.store.channels.get(&channel) {
-            Some(c) if c.guild_id.is_some() => format!("#{}", crate::store::Store::channel_label(c)),
+            Some(c) if c.guild_id.is_some() => {
+                format!("#{}", crate::store::Store::channel_label(c))
+            }
             Some(c) => self.store.label(c),
             None => "channel".into(),
         }
@@ -1063,7 +1261,10 @@ impl RustCord {
     /// Whether `channel`'s messages offer "Add Reaction" and the quick
     /// reactions (see [`crate::store::Store::can_add_reactions`]).
     pub fn can_add_reactions(&self, channel: Id) -> bool {
-        self.store.channels.get(&channel).is_none_or(|c| self.store.can_add_reactions(c))
+        self.store
+            .channels
+            .get(&channel)
+            .is_none_or(|c| self.store.can_add_reactions(c))
     }
 
     /// Whether you may pin and unpin in `channel`: always in DMs and group
@@ -1072,8 +1273,12 @@ impl RustCord {
     pub fn can_pin(&self, channel: Id) -> bool {
         const MANAGE_MESSAGES: u64 = 1 << 13;
         const PIN_MESSAGES: u64 = 1 << 51;
-        let Some(ch) = self.store.channels.get(&channel) else { return false };
-        let Some(guild) = ch.guild_id else { return true };
+        let Some(ch) = self.store.channels.get(&channel) else {
+            return false;
+        };
+        let Some(guild) = ch.guild_id else {
+            return true;
+        };
         match self.store.channel_perms(ch) {
             Some(p) => p & (MANAGE_MESSAGES | PIN_MESSAGES) != 0,
             None => self.store.has_perm(guild, MANAGE_MESSAGES | PIN_MESSAGES),
@@ -1103,7 +1308,11 @@ impl RustCord {
                 list.retain(|m| m.id != msg);
             }
         }
-        self.backend.send(Command::Pin { channel, msg, pinned });
+        self.backend.send(Command::Pin {
+            channel,
+            msg,
+            pinned,
+        });
     }
 
     pub fn mark_unread(&mut self, channel: Id, msg: Id) {
@@ -1116,22 +1325,37 @@ impl RustCord {
             .get(&channel)
             .and_then(|cm| cm.list.iter().rev().find(|m| m.id < msg).map(|m| m.id))
             .unwrap_or(Id(msg.0.saturating_sub(1)));
-        self.backend.send(Command::AckManual { channel, msg: previous, mentions: 0 });
+        self.backend.send(Command::AckManual {
+            channel,
+            msg: previous,
+            mentions: 0,
+        });
     }
 
     // ---- status -------------------------------------------------------------
 
     /// Set our status ("online" | "idle" | "dnd" | "invisible") and custom status.
-    pub fn set_status(&mut self, status: &str, custom: Option<discord::settings_proto::CustomStatus>) {
+    pub fn set_status(
+        &mut self,
+        status: &str,
+        custom: Option<discord::settings_proto::CustomStatus>,
+    ) {
         self.store.my_status = status.to_string();
         self.store.my_custom = custom.clone();
-        self.backend.send(Command::SetStatus { status: status.to_string(), custom });
+        self.backend.send(Command::SetStatus {
+            status: status.to_string(),
+            custom,
+        });
     }
 
     /// Resting the pointer on a channel / DM for a moment starts loading its
     /// messages, so they're usually there by the time you click.
     pub fn hover_prefetch(&mut self, channel: Id) {
-        let is_text = self.store.channels.get(&channel).is_some_and(|c| discord::model::channel_kind::is_text(c.kind));
+        let is_text = self
+            .store
+            .channels
+            .get(&channel)
+            .is_some_and(|c| discord::model::channel_kind::is_text(c.kind));
         if !is_text {
             return;
         }
@@ -1140,19 +1364,22 @@ impl RustCord {
                 if since.elapsed() >= std::time::Duration::from_millis(150) {
                     self.ensure_loaded(channel);
                 } else {
-                    self.ctx.request_repaint_after(std::time::Duration::from_millis(160));
+                    self.ctx
+                        .request_repaint_after(std::time::Duration::from_millis(160));
                 }
             }
             _ => {
                 self.hover_prefetch = Some((channel, std::time::Instant::now()));
-                self.ctx.request_repaint_after(std::time::Duration::from_millis(160));
+                self.ctx
+                    .request_repaint_after(std::time::Duration::from_millis(160));
             }
         }
     }
 
     /// Accept or ignore a message request (shown at once; Discord confirms).
     pub fn answer_request(&mut self, channel: Id, accept: bool) {
-        self.backend.send(Command::AnswerRequest { channel, accept });
+        self.backend
+            .send(Command::AnswerRequest { channel, accept });
         if accept {
             if let Some(c) = self.store.channels.get_mut(&channel) {
                 c.is_message_request = false;
@@ -1228,7 +1455,13 @@ impl RustCord {
     /// "Set a custom status" dialog, starting from the current text.
     pub fn open_custom_status_dialog(&mut self) {
         self.account_menu = None;
-        self.custom_status_dialog = Some(self.store.my_custom.as_ref().map(|c| c.text.clone()).unwrap_or_default());
+        self.custom_status_dialog = Some(
+            self.store
+                .my_custom
+                .as_ref()
+                .map(|c| c.text.clone())
+                .unwrap_or_default(),
+        );
     }
 
     pub fn toggle_account_menu(&mut self, anchor: Pos2) {
@@ -1237,10 +1470,19 @@ impl RustCord {
             return;
         }
         self.profile = None;
-        self.account_menu = Some(AccountMenu { pos: anchor, opened_frame: self.frame(), status_open: false, switch_open: false, orbs_open: false });
+        self.account_menu = Some(AccountMenu {
+            pos: anchor,
+            opened_frame: self.frame(),
+            status_open: false,
+            switch_open: false,
+            orbs_open: false,
+        });
         if let Some(me) = self.store.me.clone() {
             if !self.profiles.contains_key(&(me.id, None)) {
-                self.backend.send(Command::FetchProfile { user: me.id, guild: None });
+                self.backend.send(Command::FetchProfile {
+                    user: me.id,
+                    guild: None,
+                });
             }
         }
     }
@@ -1254,9 +1496,16 @@ impl RustCord {
             return;
         }
         if self.relationship_busy.len() == 3 {
-            self.toast("Sending friend requests one at a time, so Discord doesn't flag your account.", false);
+            self.toast(
+                "Sending friend requests one at a time, so Discord doesn't flag your account.",
+                false,
+            );
         }
-        self.backend.send(Command::Relationship { user, add, location });
+        self.backend.send(Command::Relationship {
+            user,
+            add,
+            location,
+        });
     }
 
     /// A friend-list change for `user` is waiting or on its way.
@@ -1273,8 +1522,13 @@ impl RustCord {
 
     /// Read a message aloud with the OS speech synthesizer.
     pub fn speak(&mut self, channel: Id, msg: Id) {
-        let Some(m) = self.store.message(channel, msg) else { return };
-        let who = self.store.nick_in(None, Some(channel), m.author.id).unwrap_or_else(|| m.display_name().to_string());
+        let Some(m) = self.store.message(channel, msg) else {
+            return;
+        };
+        let who = self
+            .store
+            .nick_in(None, Some(channel), m.author.id)
+            .unwrap_or_else(|| m.display_name().to_string());
         let text = format!("{who} said {}", m.content);
         #[cfg(windows)]
         {
@@ -1300,16 +1554,28 @@ impl RustCord {
         #[cfg(target_os = "linux")]
         {
             let rate = (self.prefs.tts_rate.clamp(-10, 10) * 10).to_string();
-            if let Err(e) = std::process::Command::new("spd-say").args(["-r", &rate, "--", &text]).spawn() {
-                self.toast(format!("Couldn't start text-to-speech (spd-say): {e}"), true);
+            if let Err(e) = std::process::Command::new("spd-say")
+                .args(["-r", &rate, "--", &text])
+                .spawn()
+            {
+                self.toast(
+                    format!("Couldn't start text-to-speech (spd-say): {e}"),
+                    true,
+                );
             }
         }
         // macOS's own voice. The rate is in words a minute (about 175 by
         // default); -10..10 spans a third of that to three times it, as on Windows.
         #[cfg(target_os = "macos")]
         {
-            let words_per_minute = (175.0 * 3f32.powf(self.prefs.tts_rate.clamp(-10, 10) as f32 / 10.0)).round().to_string();
-            if let Err(e) = std::process::Command::new("say").args(["-r", &words_per_minute, "--", &text]).spawn() {
+            let words_per_minute = (175.0
+                * 3f32.powf(self.prefs.tts_rate.clamp(-10, 10) as f32 / 10.0))
+            .round()
+            .to_string();
+            if let Err(e) = std::process::Command::new("say")
+                .args(["-r", &words_per_minute, "--", &text])
+                .spawn()
+            {
                 self.toast(format!("Couldn't start text-to-speech (say): {e}"), true);
             }
         }
@@ -1323,12 +1589,27 @@ impl RustCord {
     // ---- profiles ---------------------------------------------------------
 
     pub fn open_profile(&mut self, user: User, guild: Option<Id>, pos: Pos2) {
-        if !self.profiles.contains_key(&(user.id, guild)) || self.profiles.get(&(user.id, guild)).is_some_and(|r| r.is_err()) {
-            self.backend.send(Command::FetchProfile { user: user.id, guild });
+        if !self.profiles.contains_key(&(user.id, guild))
+            || self
+                .profiles
+                .get(&(user.id, guild))
+                .is_some_and(|r| r.is_err())
+        {
+            self.backend.send(Command::FetchProfile {
+                user: user.id,
+                guild,
+            });
         }
         // (A reply to their status left unfinished last time is forgotten.)
-        self.ctx.data_mut(|d| d.remove::<String>(egui::Id::new(("status_reply", user.id.0))));
-        self.profile = Some(ProfilePopout { user, guild, pos, opened_frame: self.frame(), dm_draft: String::new() });
+        self.ctx
+            .data_mut(|d| d.remove::<String>(egui::Id::new(("status_reply", user.id.0))));
+        self.profile = Some(ProfilePopout {
+            user,
+            guild,
+            pos,
+            opened_frame: self.frame(),
+            dm_draft: String::new(),
+        });
     }
 
     // ---- GIFs ---------------------------------------------------------------
@@ -1341,7 +1622,11 @@ impl RustCord {
 
     /// The GIF tab's search state.
     pub fn start_gif_search(&mut self, channel: Id) {
-        if self.gif_picker.as_ref().is_some_and(|g| g.channel == channel) {
+        if self
+            .gif_picker
+            .as_ref()
+            .is_some_and(|g| g.channel == channel)
+        {
             return;
         }
         // Trending GIFs were fetched at startup: show them straight away and
@@ -1375,10 +1660,13 @@ impl RustCord {
 
     /// Run the debounced search once typing pauses.
     pub fn gif_search_tick(&mut self) {
-        let Some(g) = self.gif_picker.as_mut() else { return };
+        let Some(g) = self.gif_picker.as_mut() else {
+            return;
+        };
         let Some(at) = g.edited else { return };
         if at.elapsed() < std::time::Duration::from_millis(350) {
-            self.ctx.request_repaint_after(std::time::Duration::from_millis(120));
+            self.ctx
+                .request_repaint_after(std::time::Duration::from_millis(120));
             return;
         }
         g.edited = None;
@@ -1393,7 +1681,9 @@ impl RustCord {
 
     /// Send a GIF: Discord posts the Tenor link and embeds it.
     pub fn send_gif(&mut self, url: String) {
-        let Some(channel) = self.gif_picker.as_ref().map(|g| g.channel) else { return };
+        let Some(channel) = self.gif_picker.as_ref().map(|g| g.channel) else {
+            return;
+        };
         // (Closes the GIF picker too, letting its clips go.)
         self.close_expression();
         self.close_gif_picker();
@@ -1418,7 +1708,8 @@ impl RustCord {
     pub fn open_dm_with(&mut self, user: Id, text: String) {
         self.profile = None;
         let existing = self.store.channels.values().find(|c| {
-            c.kind == discord::model::channel_kind::DM && c.recipients.first().is_some_and(|u| u.id == user)
+            c.kind == discord::model::channel_kind::DM
+                && c.recipients.first().is_some_and(|u| u.id == user)
         });
         match existing.map(|c| c.id) {
             Some(id) => {
@@ -1442,13 +1733,20 @@ impl RustCord {
         if dropped.is_empty() {
             return;
         }
-        let Some(channel) = self.current_channel else { return };
+        let Some(channel) = self.current_channel else {
+            return;
+        };
         for f in dropped {
             match (f.path, f.bytes) {
                 (Some(path), _) => self.add_upload_paths(channel, vec![path]),
                 (None, Some(bytes)) => {
                     let size = bytes.len() as u64;
-                    self.add_upload(channel, f.name.clone(), discord::model::UploadData::Memory(bytes), size);
+                    self.add_upload(
+                        channel,
+                        f.name.clone(),
+                        discord::model::UploadData::Memory(bytes),
+                        size,
+                    );
                 }
                 _ => {}
             }
@@ -1509,7 +1807,9 @@ pub fn load_recent_stickers(dir: Option<&Path>) -> Vec<Id> {
 }
 
 pub fn save_recent_stickers(dir: Option<&Path>, list: &[Id]) {
-    let Some(path) = recent_stickers_path(dir) else { return };
+    let Some(path) = recent_stickers_path(dir) else {
+        return;
+    };
     let ids: Vec<String> = list.iter().map(|i| i.0.to_string()).collect();
     if let Ok(json) = serde_json::to_string(&ids) {
         let _ = std::fs::write(path, json);
@@ -1536,8 +1836,18 @@ pub struct StickerPopout {
 
 impl RustCord {
     /// Clicked a sticker: open its popout (again on the same one closes it).
-    pub fn open_sticker_popout(&mut self, sticker: discord::model::StickerItem, channel: Id, message: Id, anchor: egui::Rect) {
-        if self.sticker_popout.as_ref().is_some_and(|p| p.sticker.id == sticker.id && p.message == message) {
+    pub fn open_sticker_popout(
+        &mut self,
+        sticker: discord::model::StickerItem,
+        channel: Id,
+        message: Id,
+        anchor: egui::Rect,
+    ) {
+        if self
+            .sticker_popout
+            .as_ref()
+            .is_some_and(|p| p.sticker.id == sticker.id && p.message == message)
+        {
             self.sticker_popout = None;
             return;
         }
@@ -1547,7 +1857,14 @@ impl RustCord {
             self.api_take(&format!("sticker:{id}"));
         }
         self.api_get_once(&format!("sticker:{id}"), format!("/stickers/{id}"));
-        self.sticker_popout = Some(StickerPopout { sticker, channel, message, anchor, opened: self.frame(), show_more: false });
+        self.sticker_popout = Some(StickerPopout {
+            sticker,
+            channel,
+            message,
+            anchor,
+            opened: self.frame(),
+            show_more: false,
+        });
     }
 }
 
@@ -1562,7 +1879,10 @@ mod tests {
         let seen = json!({ "zoom": 1.2, "sidebar_width": 312.0 });
         let now = json!({ "zoom": 1.2, "sidebar_width": 340.0 });
         let disk = json!({ "zoom": 1.1, "sidebar_width": 312.0 });
-        assert_eq!(merge_changed(Some(disk), Some(&seen), &now), json!({ "zoom": 1.1, "sidebar_width": 340.0 }));
+        assert_eq!(
+            merge_changed(Some(disk), Some(&seen), &now),
+            json!({ "zoom": 1.1, "sidebar_width": 340.0 })
+        );
     }
 
     #[test]
@@ -1571,6 +1891,9 @@ mod tests {
         assert_eq!(merge_changed(None, Some(&now), &now), now);
         assert_eq!(merge_changed(Some(json!({ "zoom": 1.5 })), None, &now), now);
         // A field the file doesn't have yet (a newer RustCord's) is added.
-        assert_eq!(merge_changed(Some(json!({ "zoom": 1.5 })), Some(&now), &now), json!({ "zoom": 1.5, "hour24": true }));
+        assert_eq!(
+            merge_changed(Some(json!({ "zoom": 1.5 })), Some(&now), &now),
+            json!({ "zoom": 1.5, "hour24": true })
+        );
     }
 }

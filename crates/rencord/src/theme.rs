@@ -12,27 +12,127 @@ pub type Rgba = [u8; 4];
 
 /// (slot, human label, CSS variables in priority order)
 pub const SLOTS: &[(&str, &str, &[&str])] = &[
-    ("bg_primary", "Chat background", &["--background-primary", "--background-base-lower", "--bg-base-primary"]),
-    ("bg_secondary", "Channel list", &["--background-secondary", "--background-base-lowest", "--bg-base-secondary"]),
-    ("bg_secondary_alt", "User panel", &["--background-secondary-alt", "--bg-base-tertiary"]),
-    ("bg_tertiary", "Server list", &["--background-tertiary", "--background-base-lowest", "--bg-base-tertiary"]),
-    ("bg_floating", "Menus & popups", &["--background-floating", "--background-surface-high", "--bg-surface-overlay"]),
-    ("bg_hover", "Hovered item", &["--background-modifier-hover", "--bg-mod-faint"]),
-    ("bg_selected", "Selected item", &["--background-modifier-selected", "--bg-mod-strong"]),
-    ("bg_message_hover", "Hovered message", &["--background-message-hover"]),
-    ("bg_mentioned", "Mentioned message", &["--background-mentioned"]),
-    ("input_bg", "Message box", &["--channeltextarea-background", "--input-background", "--bg-base-secondary"]),
+    (
+        "bg_primary",
+        "Chat background",
+        &[
+            "--background-primary",
+            "--background-base-lower",
+            "--bg-base-primary",
+            "--theme-background-color",
+            "--main-theme-color",
+        ],
+    ),
+    (
+        "bg_secondary",
+        "Channel list",
+        &[
+            "--background-secondary",
+            "--background-base-lowest",
+            "--bg-base-secondary",
+        ],
+    ),
+    (
+        "bg_secondary_alt",
+        "User panel",
+        &["--background-secondary-alt", "--bg-base-tertiary"],
+    ),
+    (
+        "bg_tertiary",
+        "Server list",
+        &[
+            "--background-tertiary",
+            "--background-base-lowest",
+            "--bg-base-tertiary",
+        ],
+    ),
+    (
+        "bg_floating",
+        "Menus & popups",
+        &[
+            "--background-floating",
+            "--background-surface-high",
+            "--bg-surface-overlay",
+        ],
+    ),
+    (
+        "bg_hover",
+        "Hovered item",
+        &["--background-modifier-hover", "--bg-mod-faint"],
+    ),
+    (
+        "bg_selected",
+        "Selected item",
+        &["--background-modifier-selected", "--bg-mod-strong"],
+    ),
+    (
+        "bg_message_hover",
+        "Hovered message",
+        &["--background-message-hover"],
+    ),
+    (
+        "bg_mentioned",
+        "Mentioned message",
+        &["--background-mentioned"],
+    ),
+    (
+        "input_bg",
+        "Message box",
+        &[
+            "--channeltextarea-background",
+            "--input-background",
+            "--bg-base-secondary",
+        ],
+    ),
     ("text_normal", "Text", &["--text-normal", "--text-default"]),
     ("text_muted", "Muted text", &["--text-muted"]),
-    ("header_primary", "Headings", &["--header-primary", "--text-strong"]),
-    ("header_secondary", "Subheadings", &["--header-secondary", "--text-subtle"]),
-    ("interactive_normal", "Channel names", &["--interactive-normal", "--interactive-icon-default"]),
-    ("interactive_hover", "Hovered channel", &["--interactive-hover", "--interactive-icon-hover"]),
-    ("interactive_active", "Selected channel", &["--interactive-active", "--interactive-icon-active"]),
-    ("interactive_muted", "Muted channel", &["--interactive-muted"]),
+    (
+        "header_primary",
+        "Headings",
+        &["--header-primary", "--text-strong"],
+    ),
+    (
+        "header_secondary",
+        "Subheadings",
+        &["--header-secondary", "--text-subtle"],
+    ),
+    (
+        "interactive_normal",
+        "Channel names",
+        &["--interactive-normal", "--interactive-icon-default"],
+    ),
+    (
+        "interactive_hover",
+        "Hovered channel",
+        &["--interactive-hover", "--interactive-icon-hover"],
+    ),
+    (
+        "interactive_active",
+        "Selected channel",
+        &["--interactive-active", "--interactive-icon-active"],
+    ),
+    (
+        "interactive_muted",
+        "Muted channel",
+        &["--interactive-muted"],
+    ),
     ("text_link", "Links", &["--text-link"]),
-    ("accent", "Accent", &["--brand-experiment", "--brand-500", "--bg-brand", "--brand-experiment-500"]),
-    ("danger", "Danger", &["--status-danger", "--text-danger", "--red-400"]),
+    (
+        "accent",
+        "Accent",
+        &[
+            "--brand-experiment",
+            "--brand-500",
+            "--bg-brand",
+            "--brand-experiment-500",
+            "--main-theme-color",
+        ],
+    ),
+    (
+        "danger",
+        "Danger",
+        &["--status-danger", "--text-danger", "--red-400"],
+    ),
 ];
 
 #[derive(Clone, Debug, Default)]
@@ -70,7 +170,10 @@ pub fn extract_imports(css: &str) -> Vec<String> {
         let quote = rest.chars().next();
         let url: String = match quote {
             Some(q @ ('"' | '\'')) => rest[1..].chars().take_while(|c| *c != q).collect(),
-            _ => rest.chars().take_while(|c| !matches!(c, ')' | ';' | ' ')).collect(),
+            _ => rest
+                .chars()
+                .take_while(|c| !matches!(c, ')' | ';' | ' '))
+                .collect(),
         };
         // https only: a plain-http theme could be swapped by anyone on the network.
         if url.starts_with("https://") {
@@ -83,7 +186,10 @@ pub fn extract_imports(css: &str) -> Vec<String> {
 pub fn translate(css: &str) -> Translation {
     let css = strip_comments(css);
     let vars = collect_vars(&css);
-    let mut t = Translation { variables_found: vars.len(), ..Default::default() };
+    let mut t = Translation {
+        variables_found: vars.len(),
+        ..Default::default()
+    };
 
     for (slot, label, candidates) in SLOTS {
         for var in *candidates {
@@ -92,10 +198,18 @@ pub fn translate(css: &str) -> Translation {
             match parse_color(&resolved) {
                 Some(color) => {
                     t.palette.0.insert(slot, color);
-                    t.mapped.push(Mapped { slot, label, variable: var.to_string(), color });
+                    t.mapped.push(Mapped {
+                        slot,
+                        label,
+                        variable: var.to_string(),
+                        color,
+                    });
                     break;
                 }
-                None => t.warnings.push(format!("{var}: couldn't read \"{}\" as a color", raw.trim())),
+                None => t.warnings.push(format!(
+                    "{var}: couldn't read \"{}\" as a color",
+                    raw.trim()
+                )),
             }
         }
     }
@@ -118,9 +232,20 @@ fn strip_comments(css: &str) -> String {
 
 fn is_root_like(selector: &str) -> bool {
     let s = selector.to_ascii_lowercase();
-    let dark_or_global = [":root", "html", "body", ".theme-dark", ".theme-darker", ".theme-midnight", ".visual-refresh"]
-        .iter()
-        .any(|k| s.contains(k));
+    let dark_or_global = [
+        ":root",
+        "html",
+        "body",
+        ".theme-dark",
+        ".theme-darker",
+        ".theme-midnight",
+        ".visual-refresh",
+        ".appmount",
+        ".app-",
+        ".theme-custom",
+    ]
+    .iter()
+    .any(|k| s.contains(k));
     let light_only = s.contains(".theme-light") && !s.contains(".theme-dark");
     dark_or_global && !light_only
 }
@@ -204,7 +329,13 @@ fn resolve(value: &str, vars: &HashMap<String, String>, depth: u8) -> String {
     resolve_in(value, vars, depth, &mut Vec::new(), &mut budget)
 }
 
-fn resolve_in<'a>(value: &str, vars: &'a HashMap<String, String>, depth: u8, stack: &mut Vec<&'a str>, budget: &mut u32) -> String {
+fn resolve_in<'a>(
+    value: &str,
+    vars: &'a HashMap<String, String>,
+    depth: u8,
+    stack: &mut Vec<&'a str>,
+    budget: &mut u32,
+) -> String {
     if depth > 12 {
         return String::new();
     }
@@ -215,7 +346,9 @@ fn resolve_in<'a>(value: &str, vars: &'a HashMap<String, String>, depth: u8, sta
         }
         *budget -= 1;
         let inner_start = pos + 4;
-        let Some(end) = matching_paren(&out, inner_start) else { break };
+        let Some(end) = matching_paren(&out, inner_start) else {
+            break;
+        };
         let inner = &out[inner_start..end];
         // Split at the first top-level comma.
         let mut level = 0;
@@ -243,7 +376,9 @@ fn resolve_in<'a>(value: &str, vars: &'a HashMap<String, String>, depth: u8, sta
                 stack.pop();
                 r
             }
-            None => fallback.map(|f| resolve_in(f, vars, depth + 1, stack, budget)).unwrap_or_default(),
+            None => fallback
+                .map(|f| resolve_in(f, vars, depth + 1, stack, budget))
+                .unwrap_or_default(),
         };
         out.replace_range(pos..=end, &replacement);
     }
@@ -254,7 +389,9 @@ fn resolve_in<'a>(value: &str, vars: &'a HashMap<String, String>, depth: u8, sta
 fn eval_calcs(s: &str) -> String {
     let mut out = s.to_string();
     while let Some(pos) = out.find("calc(") {
-        let Some(end) = matching_paren(&out, pos + 5) else { break };
+        let Some(end) = matching_paren(&out, pos + 5) else {
+            break;
+        };
         let inner = out[pos + 5..end].to_string();
         let replacement = match Calc::new(&inner).eval() {
             Some((v, unit)) => format!("{v}{unit}"),
@@ -274,7 +411,11 @@ struct Calc<'a> {
 
 impl<'a> Calc<'a> {
     fn new(s: &'a str) -> Self {
-        Self { s: s.as_bytes(), i: 0, depth: 0 }
+        Self {
+            s: s.as_bytes(),
+            i: 0,
+            depth: 0,
+        }
     }
 
     fn eval(mut self) -> Option<(f64, &'static str)> {
@@ -293,7 +434,9 @@ impl<'a> Calc<'a> {
         let (mut v, mut unit) = self.term()?;
         loop {
             self.ws();
-            let Some(&op) = self.s.get(self.i) else { return Some((v, unit)) };
+            let Some(&op) = self.s.get(self.i) else {
+                return Some((v, unit));
+            };
             if op != b'+' && op != b'-' {
                 return Some((v, unit));
             }
@@ -310,13 +453,21 @@ impl<'a> Calc<'a> {
         let (mut v, mut unit) = self.factor()?;
         loop {
             self.ws();
-            let Some(&op) = self.s.get(self.i) else { return Some((v, unit)) };
+            let Some(&op) = self.s.get(self.i) else {
+                return Some((v, unit));
+            };
             if op != b'*' && op != b'/' {
                 return Some((v, unit));
             }
             self.i += 1;
             let (r, u) = self.factor()?;
-            v = if op == b'*' { v * r } else if r != 0.0 { v / r } else { return None };
+            v = if op == b'*' {
+                v * r
+            } else if r != 0.0 {
+                v / r
+            } else {
+                return None;
+            };
             if unit.is_empty() {
                 unit = u;
             }
@@ -349,9 +500,14 @@ impl<'a> Calc<'a> {
         while self.i < self.s.len() && (self.s[self.i].is_ascii_digit() || self.s[self.i] == b'.') {
             self.i += 1;
         }
-        let num: f64 = std::str::from_utf8(&self.s[start..self.i]).ok()?.parse().ok()?;
+        let num: f64 = std::str::from_utf8(&self.s[start..self.i])
+            .ok()?
+            .parse()
+            .ok()?;
         let unit_start = self.i;
-        while self.i < self.s.len() && (self.s[self.i].is_ascii_alphabetic() || self.s[self.i] == b'%') {
+        while self.i < self.s.len()
+            && (self.s[self.i].is_ascii_alphabetic() || self.s[self.i] == b'%')
+        {
             self.i += 1;
         }
         let unit = match &self.s[unit_start..self.i] {
@@ -410,11 +566,13 @@ pub fn parse_color(input: &str) -> Option<Rgba> {
             Some([ch(args[0])?, ch(args[1])?, ch(args[2])?, alpha])
         }
         "hsl" | "hsla" => {
-            let h = args[0]
-                .trim_end_matches("deg")
-                .parse::<f64>()
-                .ok()?;
-            let pct = |a: &str| a.trim_end_matches('%').parse::<f64>().ok().map(|v| (v / 100.0).clamp(0.0, 1.0));
+            let h = args[0].trim_end_matches("deg").parse::<f64>().ok()?;
+            let pct = |a: &str| {
+                a.trim_end_matches('%')
+                    .parse::<f64>()
+                    .ok()
+                    .map(|v| (v / 100.0).clamp(0.0, 1.0))
+            };
             let (r, g, b) = hsl_to_rgb(h, pct(args[1])?, pct(args[2])?);
             Some([r, g, b, alpha])
         }
@@ -448,7 +606,11 @@ fn hsl_to_rgb(h: f64, s: f64, l: f64) -> (u8, u8, u8) {
         let v = (l * 255.0).round() as u8;
         return (v, v, v);
     }
-    let q = if l < 0.5 { l * (1.0 + s) } else { l + s - l * s };
+    let q = if l < 0.5 {
+        l * (1.0 + s)
+    } else {
+        l + s - l * s
+    };
     let p = 2.0 * l - q;
     let hue = |mut t: f64| {
         if t < 0.0 {
@@ -479,18 +641,30 @@ mod tests {
     fn colors() {
         assert_eq!(parse_color("#fff"), Some([255, 255, 255, 255]));
         assert_eq!(parse_color("#11223380"), Some([0x11, 0x22, 0x33, 0x80]));
-        assert_eq!(parse_color("rgba(10, 20, 30, 0.5)"), Some([10, 20, 30, 128]));
+        assert_eq!(
+            parse_color("rgba(10, 20, 30, 0.5)"),
+            Some([10, 20, 30, 128])
+        );
         assert_eq!(parse_color("rgb(10 20 30 / 50%)"), Some([10, 20, 30, 128]));
         assert_eq!(parse_color("hsl(0, 100%, 50%)"), Some([255, 0, 0, 255]));
-        assert_eq!(parse_color("hsl(220 calc(1*7.7%) 22.9% / 1)"), Some([54, 57, 63, 255]));
+        assert_eq!(
+            parse_color("hsl(220 calc(1*7.7%) 22.9% / 1)"),
+            Some([54, 57, 63, 255])
+        );
     }
 
     #[test]
     fn hostile_values_are_given_up_on() {
         // Variables that fan out while staying empty: 10^12 substitutions
         // without the budget.
-        let mut vars: HashMap<String, String> =
-            (0..12).map(|i| (format!("--e{i}"), format!("var(--e{}) ", i + 1).repeat(10).trim().to_string())).collect();
+        let mut vars: HashMap<String, String> = (0..12)
+            .map(|i| {
+                (
+                    format!("--e{i}"),
+                    format!("var(--e{}) ", i + 1).repeat(10).trim().to_string(),
+                )
+            })
+            .collect();
         vars.insert("--e12".into(), String::new());
         let started = std::time::Instant::now();
         assert_eq!(resolve("var(--e0)", &vars, 0).trim(), "");
@@ -498,8 +672,18 @@ mod tests {
         // Parentheses nested past what the stack would hold.
         let deep = format!("calc({}1{})", "(".repeat(200), ")".repeat(200));
         assert_eq!(parse_color(&deep), None);
-        assert_eq!(Calc::new(&format!("{}1{}", "(".repeat(100), ")".repeat(100))).eval(), None);
-        assert_eq!(parse_color(&format!("calc({}1{})", "(".repeat(100_000), ")".repeat(100_000))), None);
+        assert_eq!(
+            Calc::new(&format!("{}1{}", "(".repeat(100), ")".repeat(100))).eval(),
+            None
+        );
+        assert_eq!(
+            parse_color(&format!(
+                "calc({}1{})",
+                "(".repeat(100_000),
+                ")".repeat(100_000)
+            )),
+            None
+        );
     }
 
     #[test]
@@ -551,6 +735,10 @@ mod tests {
         assert_eq!(t.palette.get("text_normal"), Some([0xe0, 0xe0, 0xe0, 255]));
         assert_eq!(t.palette.get("accent"), Some([255, 0, 255, 255]));
         assert_eq!(t.palette.get("bg_tertiary"), Some([1, 2, 3, 255]));
-        assert_eq!(t.palette.get("bg_secondary"), None, "light-only rules are ignored");
+        assert_eq!(
+            t.palette.get("bg_secondary"),
+            None,
+            "light-only rules are ignored"
+        );
     }
 }

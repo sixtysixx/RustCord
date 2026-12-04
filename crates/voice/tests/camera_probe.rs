@@ -17,9 +17,17 @@ fn first_camera_gives_a_preview_picture() {
         if let Some(frame) = camera.preview() {
             break frame;
         }
-        assert!(started.elapsed() < std::time::Duration::from_secs(10), "no picture within 10 s");
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(10),
+            "no picture within 10 s"
+        );
         std::thread::sleep(std::time::Duration::from_millis(50));
     };
-    println!("preview: {} x {} after {:?}", frame.width, frame.height, started.elapsed());
+    println!(
+        "preview: {} x {} after {:?}",
+        frame.width,
+        frame.height,
+        started.elapsed()
+    );
     assert!(frame.width >= 2 && frame.height >= 2);
 }

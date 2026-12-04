@@ -372,7 +372,9 @@ impl Item for Monitor {
             .map_err(|error| capture_refusal(error.code().0 as u32))
     }
     fn pointer_target(&self) -> cursor::Target {
-        cursor::Target::Display(windows::Win32::Graphics::Gdi::HMONITOR(self.as_raw_hmonitor()))
+        cursor::Target::Display(windows::Win32::Graphics::Gdi::HMONITOR(
+            self.as_raw_hmonitor(),
+        ))
     }
 }
 

@@ -1,6 +1,8 @@
 //! Discord REST client with 429 handling.
 
-use crate::model::{Gif, GuildProfile, Id, Message, OutgoingMessage, ReactionEmoji, UploadData, User, UserProfile};
+use crate::model::{
+    Gif, GuildProfile, Id, Message, OutgoingMessage, ReactionEmoji, UploadData, User, UserProfile,
+};
 use crate::{guard, ratelimit, reqlog};
 use anyhow::{anyhow, Result};
 use reqwest::{Client, Method, StatusCode};
@@ -57,7 +59,9 @@ pub struct Http {
 pub(crate) fn url_encode(s: &str) -> String {
     s.bytes()
         .map(|b| match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                (b as char).to_string()
+            }
             _ => format!("%{b:02X}"),
         })
         .collect()
@@ -113,13 +117,26 @@ fn error_chain(e: &(dyn std::error::Error + 'static)) -> String {
 fn form_errors(v: &Value, path: &str) -> Vec<String> {
     let mut out = Vec::new();
     let Some(map) = v.as_object() else { return out };
-    for e in map.get("_errors").and_then(Value::as_array).into_iter().flatten() {
+    for e in map
+        .get("_errors")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
         if let Some(m) = e.get("message").and_then(Value::as_str) {
-            out.push(if path.is_empty() { m.to_string() } else { format!("{path}: {m}") });
+            out.push(if path.is_empty() {
+                m.to_string()
+            } else {
+                format!("{path}: {m}")
+            });
         }
     }
     for (k, child) in map.iter().filter(|(k, _)| k.as_str() != "_errors") {
-        let p = if path.is_empty() { k.clone() } else { format!("{path}.{k}") };
+        let p = if path.is_empty() {
+            k.clone()
+        } else {
+            format!("{path}.{k}")
+        };
         out.extend(form_errors(child, &p));
     }
     out
@@ -133,7 +150,8 @@ static ACCOUNT_LOCALE: std::sync::RwLock<Option<String>> = std::sync::RwLock::ne
 /// Use the account's language for API requests (from READY's user object or
 /// a changed Language setting). Ignores anything that isn't a locale tag.
 pub fn set_account_locale(locale: &str) {
-    let ok = (2..=10).contains(&locale.len()) && locale.chars().all(|c| c.is_ascii_alphabetic() || c == '-');
+    let ok = (2..=10).contains(&locale.len())
+        && locale.chars().all(|c| c.is_ascii_alphabetic() || c == '-');
     if ok {
         if let Ok(mut l) = ACCOUNT_LOCALE.write() {
             *l = Some(locale.to_string());
@@ -148,7 +166,10 @@ pub fn set_account_locale(locale: &str) {
 pub fn context_header(location: &str) -> (&'static str, String) {
     use base64::Engine;
     let json = json!({ "location": location }).to_string();
-    ("X-Context-Properties", base64::engine::general_purpose::STANDARD.encode(json))
+    (
+        "X-Context-Properties",
+        base64::engine::general_purpose::STANDARD.encode(json),
+    )
 }
 
 /// A captcha the person solved goes back the way Discord's client sends it:
@@ -170,9 +191,15 @@ fn captcha_headers(captcha: Option<&crate::model::CaptchaAnswer>) -> Vec<(&'stat
 /// the characters a code is made of (it goes into the request's path).
 pub fn invite_code(input: &str) -> Option<String> {
     let s = input.trim();
-    let s = s.split(['?', '#']).next().unwrap_or(s).trim_end_matches('/');
+    let s = s
+        .split(['?', '#'])
+        .next()
+        .unwrap_or(s)
+        .trim_end_matches('/');
     let code = s.rsplit('/').next().unwrap_or(s);
-    let ok = !code.is_empty() && code.len() <= 64 && code.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
+    let ok = !code.is_empty()
+        && code.len() <= 64
+        && code.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
     ok.then(|| code.to_string())
 }
 
@@ -193,24 +220,45 @@ pub fn rate_limit_count() -> u64 {
 /// request) for as long as Discord asks; the caller then tries again. Says
 /// what Discord asked for.
 async fn rate_limited(route: &str, resp: reqwest::Response) -> String {
-    let header = resp.headers().get("retry-after").and_then(|v| v.to_str().ok()).and_then(|s| s.trim().parse::<f64>().ok());
+    let header = resp
+        .headers()
+        .get("retry-after")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.trim().parse::<f64>().ok());
     let v: Value = resp.json().await.unwrap_or(Value::Null);
     // A 429 without Discord's JSON comes from the network in front of it
     // (Cloudflare), which limits by address: everything waits, and without a
     // `Retry-After` for a good while, since pressing on is what gets banned.
     let from_discord = v.get("retry_after").is_some();
-    let secs = v.get("retry_after").and_then(Value::as_f64).or(header).unwrap_or(if from_discord { 1.0 } else { 30.0 });
-    let global = v.get("global").and_then(Value::as_bool).unwrap_or(!from_discord);
+    let secs = v
+        .get("retry_after")
+        .and_then(Value::as_f64)
+        .or(header)
+        .unwrap_or(if from_discord { 1.0 } else { 30.0 });
+    let global = v
+        .get("global")
+        .and_then(Value::as_bool)
+        .unwrap_or(!from_discord);
     RATE_LIMITED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     guard::rate_limited();
-    log::warn!("rate limited{} on {route}, retrying in {secs}s", if global { " (global)" } else { "" });
+    log::warn!(
+        "rate limited{} on {route}, retrying in {secs}s",
+        if global { " (global)" } else { "" }
+    );
     ratelimit::limited(route, secs, global);
-    format!("rate limited{}: retry in {secs:.1} s", if global { " (everything)" } else { "" })
+    format!(
+        "rate limited{}: retry in {secs:.1} s",
+        if global { " (everything)" } else { "" }
+    )
 }
 
 /// Send `req` and read its answer, noting both in the Request Log. A 429
 /// holds the route and gives `None`: send it again.
-async fn answer(req: reqwest::RequestBuilder, route: &str, trace: &mut Option<Sent>) -> Result<Option<(StatusCode, String)>> {
+async fn answer(
+    req: reqwest::RequestBuilder,
+    route: &str,
+    trace: &mut Option<Sent>,
+) -> Result<Option<(StatusCode, String)>> {
     let resp = match req.send().await {
         Ok(r) => r,
         Err(e) => {
@@ -269,7 +317,9 @@ impl Sent {
 
     /// The answer came (or didn't): record it, once.
     fn done(trace: &mut Option<Self>, status: Option<u16>, bytes: usize, note: Option<String>) {
-        let Some(Sent { mut entry }) = trace.take() else { return };
+        let Some(Sent { mut entry }) = trace.take() else {
+            return;
+        };
         entry.status = status;
         entry.took = entry.sent.elapsed();
         entry.bytes = bytes as u64;
@@ -295,7 +345,10 @@ fn discord_headers() -> reqwest::header::HeaderMap {
     put("x-discord-locale", crate::fingerprint::LOCALE.into());
     put("x-discord-timezone", crate::fingerprint::TIMEZONE.into());
     put("x-debug-options", crate::fingerprint::DEBUG_OPTIONS.into());
-    put("accept-language", crate::fingerprint::ACCEPT_LANGUAGE.into());
+    put(
+        "accept-language",
+        crate::fingerprint::ACCEPT_LANGUAGE.into(),
+    );
     put("origin", "https://discord.com".into());
     put("referer", "https://discord.com/channels/@me".into());
     h
@@ -314,13 +367,21 @@ impl Http {
             .timeout(Duration::from_secs(60))
             .build()
             .expect("failed to build HTTP client");
-        Self { client, plain, token, spotify: Default::default() }
+        Self {
+            client,
+            plain,
+            token,
+            spotify: Default::default(),
+        }
     }
 
     /// This client with another login token (Discord replaced it: see the
     /// gateway's `TokenRefreshed`).
     pub fn with_token(&self, token: String) -> Self {
-        Self { token: Some(token), ..self.clone() }
+        Self {
+            token: Some(token),
+            ..self.clone()
+        }
     }
 
     /// Client for non-Discord requests (themes, CDN files). Sends no token
@@ -335,13 +396,27 @@ impl Http {
     }
 
     /// `request` with extra headers (a solved captcha's answer).
-    pub async fn request_with(&self, method: Method, path: &str, body: Option<Value>, extra: &[(&str, String)]) -> Result<Value> {
-        self.send_json(method, path, body, extra, Duration::ZERO).await
+    pub async fn request_with(
+        &self,
+        method: Method,
+        path: &str,
+        body: Option<Value>,
+        extra: &[(&str, String)],
+    ) -> Result<Value> {
+        self.send_json(method, path, body, extra, Duration::ZERO)
+            .await
     }
 
     /// The request behind `request_with`; `held` is how long the caller
     /// already waited before it (history pacing), for the Request Log.
-    async fn send_json(&self, method: Method, path: &str, body: Option<Value>, extra: &[(&str, String)], held: Duration) -> Result<Value> {
+    async fn send_json(
+        &self,
+        method: Method,
+        path: &str,
+        body: Option<Value>,
+        extra: &[(&str, String)],
+        held: Duration,
+    ) -> Result<Value> {
         let url = format!("{API_BASE}{path}");
         let route = ratelimit::route_key(&method, path);
         guard::note(&method, path, body.as_ref());
@@ -412,12 +487,20 @@ impl Http {
                     .and_then(|v| v.get("message").and_then(Value::as_str).map(String::from))
                     .unwrap_or(text);
                 // "Invalid Form Body": say which fields and why.
-                let fields = parsed.as_ref().map(|v| form_errors(&v["errors"], "")).unwrap_or_default();
+                let fields = parsed
+                    .as_ref()
+                    .map(|v| form_errors(&v["errors"], ""))
+                    .unwrap_or_default();
                 if !fields.is_empty() {
                     message = format!("{message} ({})", fields.join("; "));
                 }
                 let code = parsed.as_ref().and_then(|v| v["code"].as_u64());
-                return Err(ApiError { status: status.as_u16(), code, message }.into());
+                return Err(ApiError {
+                    status: status.as_u16(),
+                    code,
+                    message,
+                }
+                .into());
             }
             return Ok(if text.is_empty() {
                 Value::Null
@@ -430,7 +513,12 @@ impl Http {
 
     /// A multipart form POST (sticker and soundboard uploads): text `fields`
     /// plus one file part named `file`.
-    pub async fn upload_form(&self, path: &str, fields: &[(String, String)], file: (String, Vec<u8>, String)) -> Result<Value> {
+    pub async fn upload_form(
+        &self,
+        path: &str,
+        fields: &[(String, String)],
+        file: (String, Vec<u8>, String),
+    ) -> Result<Value> {
         use reqwest::multipart::{Form, Part};
         let url = format!("{API_BASE}{path}");
         let route = ratelimit::route_key(&Method::POST, path);
@@ -444,8 +532,17 @@ impl Http {
                 form = form.text(k.clone(), v.clone());
             }
             let (name, bytes, mime) = &file;
-            form = form.part("file", Part::bytes(bytes.clone()).file_name(name.clone()).mime_str(mime)?);
-            let mut req = self.client.post(&url).multipart(form).timeout(Duration::from_secs(120));
+            form = form.part(
+                "file",
+                Part::bytes(bytes.clone())
+                    .file_name(name.clone())
+                    .mime_str(mime)?,
+            );
+            let mut req = self
+                .client
+                .post(&url)
+                .multipart(form)
+                .timeout(Duration::from_secs(120));
             if let Some(token) = &self.token {
                 req = req.header("Authorization", token);
             }
@@ -455,23 +552,46 @@ impl Http {
             };
             if !status.is_success() {
                 let parsed = serde_json::from_str::<Value>(&text).ok();
-                let mut message = parsed.as_ref().and_then(|v| v.get("message").and_then(Value::as_str).map(String::from)).unwrap_or(text);
-                let fields = parsed.as_ref().map(|v| form_errors(&v["errors"], "")).unwrap_or_default();
+                let mut message = parsed
+                    .as_ref()
+                    .and_then(|v| v.get("message").and_then(Value::as_str).map(String::from))
+                    .unwrap_or(text);
+                let fields = parsed
+                    .as_ref()
+                    .map(|v| form_errors(&v["errors"], ""))
+                    .unwrap_or_default();
                 if !fields.is_empty() {
                     message = format!("{message} ({})", fields.join("; "));
                 }
                 let code = parsed.as_ref().and_then(|v| v["code"].as_u64());
-                return Err(ApiError { status: status.as_u16(), code, message }.into());
+                return Err(ApiError {
+                    status: status.as_u16(),
+                    code,
+                    message,
+                }
+                .into());
             }
-            return Ok(if text.is_empty() { Value::Null } else { serde_json::from_str(&text)? });
+            return Ok(if text.is_empty() {
+                Value::Null
+            } else {
+                serde_json::from_str(&text)?
+            });
         }
         Err(anyhow!("rate limited too many times while uploading"))
     }
 
     /// One request, no retries, answered whatever the status: (status, body).
     /// For account changes, where a 401 can be "verify it's you first".
-    pub async fn request_raw(&self, method: Method, path: &str, body: Option<Value>, extra: &[(&str, String)]) -> Result<(u16, Value)> {
-        let mut req = self.client.request(method.clone(), format!("{API_BASE}{path}"));
+    pub async fn request_raw(
+        &self,
+        method: Method,
+        path: &str,
+        body: Option<Value>,
+        extra: &[(&str, String)],
+    ) -> Result<(u16, Value)> {
+        let mut req = self
+            .client
+            .request(method.clone(), format!("{API_BASE}{path}"));
         if let Some(token) = &self.token {
             req = req.header("Authorization", token);
         }
@@ -490,14 +610,21 @@ impl Http {
         guard::note(&method, path, body.as_ref());
         let mut trace = Sent::start(&method, path, Duration::ZERO);
         match answer(req, &route, &mut trace).await? {
-            Some((status, text)) => Ok((status.as_u16(), serde_json::from_str(&text).unwrap_or(Value::Null))),
+            Some((status, text)) => Ok((
+                status.as_u16(),
+                serde_json::from_str(&text).unwrap_or(Value::Null),
+            )),
             None => Ok((429, json!({ "message": "You are being rate limited." }))),
         }
     }
 
     /// What an error body says, with the fields it complains about.
     pub fn error_message(body: &Value) -> String {
-        let mut message = body.get("message").and_then(Value::as_str).unwrap_or("Discord refused that.").to_string();
+        let mut message = body
+            .get("message")
+            .and_then(Value::as_str)
+            .unwrap_or("Discord refused that.")
+            .to_string();
         let fields = form_errors(&body["errors"], "");
         if !fields.is_empty() {
             message = format!("{message} ({})", fields.join("; "));
@@ -513,14 +640,21 @@ impl Http {
 
     /// Newest-first page of messages, like the API returns. Older pages
     /// (`before`) wait their turn (see `ratelimit::history_page`).
-    pub async fn messages(&self, channel: Id, before: Option<Id>, limit: u8) -> Result<Vec<Message>> {
+    pub async fn messages(
+        &self,
+        channel: Id,
+        before: Option<Id>,
+        limit: u8,
+    ) -> Result<Vec<Message>> {
         let mut path = format!("/channels/{channel}/messages?limit={limit}");
         let mut held = Duration::ZERO;
         if let Some(before) = before {
             held = ratelimit::history_page().await;
             path.push_str(&format!("&before={before}"));
         }
-        Ok(serde_json::from_value(self.send_json(Method::GET, &path, None, &[], held).await?)?)
+        Ok(serde_json::from_value(
+            self.send_json(Method::GET, &path, None, &[], held).await?,
+        )?)
     }
 
     pub async fn send_message(&self, msg: &OutgoingMessage) -> Result<Message> {
@@ -533,7 +667,8 @@ impl Http {
         }
         let extra = captcha_headers(msg.captcha.as_ref());
         Ok(serde_json::from_value(
-            self.request_with(Method::POST, &path, Some(body), &extra).await?,
+            self.request_with(Method::POST, &path, Some(body), &extra)
+                .await?,
         )?)
     }
 
@@ -541,12 +676,19 @@ impl Http {
     /// there, then send the message with the stored files' names. Discord
     /// checks the sizes against this account's limit in this channel when
     /// it hands out the addresses, before any file is sent.
-    async fn send_with_stored_files(&self, path: &str, mut payload: Value, msg: &OutgoingMessage) -> Result<Message> {
+    async fn send_with_stored_files(
+        &self,
+        path: &str,
+        mut payload: Value,
+        msg: &OutgoingMessage,
+    ) -> Result<Message> {
         let mut sizes = Vec::with_capacity(msg.uploads.len());
         for u in &msg.uploads {
             sizes.push(match &u.data {
                 UploadData::Memory(b) => b.len() as u64,
-                UploadData::Disk(p) => std::fs::metadata(p).map_err(|e| anyhow!("couldn't read {}: {e}", u.filename))?.len(),
+                UploadData::Disk(p) => std::fs::metadata(p)
+                    .map_err(|e| anyhow!("couldn't read {}: {e}", u.filename))?
+                    .len(),
             });
         }
         let files: Vec<Value> = msg
@@ -556,11 +698,23 @@ impl Http {
             .enumerate()
             .map(|(i, (u, size))| json!({ "filename": u.filename, "file_size": size, "id": i.to_string(), "is_clip": false }))
             .collect();
-        let slots = match self.request(Method::POST, &format!("/channels/{}/attachments", msg.channel_id), Some(json!({ "files": files }))).await {
+        let slots = match self
+            .request(
+                Method::POST,
+                &format!("/channels/{}/attachments", msg.channel_id),
+                Some(json!({ "files": files })),
+            )
+            .await
+        {
             Ok(v) => v,
             Err(e) if ApiError::code_of(&e) == Some(FILE_TOO_LARGE) => {
-                let said = e.downcast_ref::<ApiError>().map(|a| a.message.clone()).unwrap_or_default();
-                return Err(anyhow!("Discord won't take a file this big from you here ({said})"));
+                let said = e
+                    .downcast_ref::<ApiError>()
+                    .map(|a| a.message.clone())
+                    .unwrap_or_default();
+                return Err(anyhow!(
+                    "Discord won't take a file this big from you here ({said})"
+                ));
             }
             Err(e) => return Err(e),
         };
@@ -570,11 +724,17 @@ impl Http {
         }
         let mut attachments = Vec::new();
         for (i, ((u, slot), size)) in msg.uploads.iter().zip(&slots).zip(&sizes).enumerate() {
-            let (Some(url), Some(stored)) = (slot["upload_url"].as_str(), slot["upload_filename"].as_str()) else {
+            let (Some(url), Some(stored)) = (
+                slot["upload_url"].as_str(),
+                slot["upload_filename"].as_str(),
+            ) else {
                 return Err(anyhow!("Discord didn't say where to upload {}", u.filename));
             };
             if !url.starts_with("https://") {
-                return Err(anyhow!("Discord's upload address for {} isn't secure (https)", u.filename));
+                return Err(anyhow!(
+                    "Discord's upload address for {} isn't secure (https)",
+                    u.filename
+                ));
             }
             // (No token: this goes to the storage service, not to Discord's API.
             // The address is a signed link, so it stays out of the error.)
@@ -602,14 +762,29 @@ impl Http {
                     return Err(anyhow!("uploading {} failed ({e})", u.filename));
                 }
             };
-            reqlog::record_media("PUT", url, sent, Some(resp.status().as_u16()), 0, Some(format!("{:.1} MB sent", *size as f64 / 1_048_576.0)));
+            reqlog::record_media(
+                "PUT",
+                url,
+                sent,
+                Some(resp.status().as_u16()),
+                0,
+                Some(format!("{:.1} MB sent", *size as f64 / 1_048_576.0)),
+            );
             if !resp.status().is_success() {
-                return Err(anyhow!("uploading {} failed ({})", u.filename, resp.status().as_u16()));
+                return Err(anyhow!(
+                    "uploading {} failed ({})",
+                    u.filename,
+                    resp.status().as_u16()
+                ));
             }
-            attachments.push(json!({ "id": i.to_string(), "filename": u.filename, "uploaded_filename": stored }));
+            attachments.push(
+                json!({ "id": i.to_string(), "filename": u.filename, "uploaded_filename": stored }),
+            );
         }
         payload["attachments"] = Value::Array(attachments);
-        Ok(serde_json::from_value(self.request(Method::POST, path, Some(payload)).await?)?)
+        Ok(serde_json::from_value(
+            self.request(Method::POST, path, Some(payload)).await?,
+        )?)
     }
 
     pub async fn user_profile(&self, user: Id, guild: Option<Id>) -> Result<UserProfile> {
@@ -621,71 +796,115 @@ impl Http {
         // Once per run: which profile sections Discord sends (names only).
         static LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
         if !LOGGED.swap(true, std::sync::atomic::Ordering::Relaxed) {
-            let keys = |o: &Value| o.as_object().map(|m| m.keys().cloned().collect::<Vec<_>>().join(",")).unwrap_or_default();
-            log::debug!("profile sections: [{}] user_profile: [{}]", keys(&v), keys(&v["user_profile"]));
+            let keys = |o: &Value| {
+                o.as_object()
+                    .map(|m| m.keys().cloned().collect::<Vec<_>>().join(","))
+                    .unwrap_or_default()
+            };
+            log::debug!(
+                "profile sections: [{}] user_profile: [{}]",
+                keys(&v),
+                keys(&v["user_profile"])
+            );
         }
         Ok(serde_json::from_value(v)?)
     }
 
     /// Open (or fetch) the DM channel with a user. Returns the channel object.
     pub async fn open_dm(&self, user: Id) -> Result<Value> {
-        self.request(Method::POST, "/users/@me/channels", Some(json!({ "recipients": [user] })))
-            .await
+        self.request(
+            Method::POST,
+            "/users/@me/channels",
+            Some(json!({ "recipients": [user] })),
+        )
+        .await
     }
 
     /// Pinned messages, newest pin first. Discord's current endpoint
     /// (`/messages/pins`, `{items: [{message, pinned_at}]}`), falling back to
     /// the older `/pins` list.
     pub async fn pins(&self, channel: Id) -> Result<Vec<Message>> {
-        match self.request(Method::GET, &format!("/channels/{channel}/messages/pins?limit=50"), None).await {
+        match self
+            .request(
+                Method::GET,
+                &format!("/channels/{channel}/messages/pins?limit=50"),
+                None,
+            )
+            .await
+        {
             Ok(v) if v["items"].is_array() => Ok(v["items"]
                 .as_array()
                 .into_iter()
                 .flatten()
                 .filter_map(|i| serde_json::from_value::<Message>(i["message"].clone()).ok())
                 .collect()),
-            _ => Ok(serde_json::from_value(self.request(Method::GET, &format!("/channels/{channel}/pins"), None).await?)?),
+            _ => Ok(serde_json::from_value(
+                self.request(Method::GET, &format!("/channels/{channel}/pins"), None)
+                    .await?,
+            )?),
         }
     }
 
     /// Give (`add`) or take away a role.
     pub async fn set_member_role(&self, guild: Id, user: Id, role: Id, add: bool) -> Result<()> {
         let path = format!("/guilds/{guild}/members/{user}/roles/{role}");
-        self.request(if add { Method::PUT } else { Method::DELETE }, &path, None).await?;
+        self.request(if add { Method::PUT } else { Method::DELETE }, &path, None)
+            .await?;
         Ok(())
     }
 
     /// Edit a channel (name, topic, slowmode, NSFW…).
     pub async fn edit_channel(&self, channel: Id, patch: Value) -> Result<()> {
-        self.request(Method::PATCH, &format!("/channels/{channel}"), Some(patch)).await?;
+        self.request(Method::PATCH, &format!("/channels/{channel}"), Some(patch))
+            .await?;
         Ok(())
     }
 
     pub async fn delete_channel(&self, channel: Id) -> Result<()> {
-        self.request(Method::DELETE, &format!("/channels/{channel}"), None).await?;
+        self.request(Method::DELETE, &format!("/channels/{channel}"), None)
+            .await?;
         Ok(())
     }
 
     /// Create a channel or category (`kind` 0 text, 2 voice, 4 category).
     pub async fn create_channel(&self, guild: Id, body: Value) -> Result<Value> {
-        self.request(Method::POST, &format!("/guilds/{guild}/channels"), Some(body)).await
+        self.request(
+            Method::POST,
+            &format!("/guilds/{guild}/channels"),
+            Some(body),
+        )
+        .await
     }
 
     /// Invite link for a channel (7 days, unlimited uses — Discord's default).
     /// A new invite to `channel` (Discord's invite modal defaults: 30 days,
     /// no use limit, not temporary).
-    pub async fn create_invite(&self, channel: Id, max_age: u32, max_uses: u32, temporary: bool) -> Result<String> {
+    pub async fn create_invite(
+        &self,
+        channel: Id,
+        max_age: u32,
+        max_uses: u32,
+        temporary: bool,
+    ) -> Result<String> {
         let v = self
-            .request(Method::POST, &format!("/channels/{channel}/invites"), Some(json!({ "max_age": max_age, "max_uses": max_uses, "temporary": temporary })))
+            .request(
+                Method::POST,
+                &format!("/channels/{channel}/invites"),
+                Some(json!({ "max_age": max_age, "max_uses": max_uses, "temporary": temporary })),
+            )
             .await?;
-        v["code"].as_str().map(|c| format!("https://discord.gg/{c}")).ok_or_else(|| anyhow!("Discord didn't return an invite code"))
+        v["code"]
+            .as_str()
+            .map(|c| format!("https://discord.gg/{c}"))
+            .ok_or_else(|| anyhow!("Discord didn't return an invite code"))
     }
 
     /// Accept (`true`) or ignore a message request.
     pub async fn answer_message_request(&self, channel: Id, accept: bool) -> Result<()> {
         let path = format!("/channels/{channel}/recipients/@me");
         if accept {
-            self.request(Method::PUT, &path, Some(json!({ "consent_status": 2 }))).await?;
+            self.request(Method::PUT, &path, Some(json!({ "consent_status": 2 })))
+                .await?;
         } else {
             self.request(Method::DELETE, &path, None).await?;
         }
@@ -694,38 +913,86 @@ impl Http {
 
     /// The message that started each request (up to 25 channels).
     pub async fn message_request_previews(&self, channels: &[Id]) -> Result<Vec<(Id, Message)>> {
-        let q: Vec<String> = channels.iter().take(25).map(|c| format!("channel_ids={c}")).collect();
-        let v = self.request(Method::GET, &format!("/users/@me/message-requests/supplemental-data?{}", q.join("&")), None).await?;
+        let q: Vec<String> = channels
+            .iter()
+            .take(25)
+            .map(|c| format!("channel_ids={c}"))
+            .collect();
+        let v = self
+            .request(
+                Method::GET,
+                &format!(
+                    "/users/@me/message-requests/supplemental-data?{}",
+                    q.join("&")
+                ),
+                None,
+            )
+            .await?;
         Ok(v.as_array()
             .into_iter()
             .flatten()
-            .filter_map(|e| Some((Id::from_value(&e["channel_id"])?, serde_json::from_value(e["message_preview"].clone()).ok()?)))
+            .filter_map(|e| {
+                Some((
+                    Id::from_value(&e["channel_id"])?,
+                    serde_json::from_value(e["message_preview"].clone()).ok()?,
+                ))
+            })
             .collect())
     }
 
     /// Friend request by username (the Add Friend box).
     pub async fn send_friend_request(&self, username: &str) -> Result<()> {
         let body = json!({ "username": username, "discriminator": null });
-        self.request_with(Method::POST, "/users/@me/relationships", Some(body), &[context_header("Add Friend")]).await?;
+        self.request_with(
+            Method::POST,
+            "/users/@me/relationships",
+            Some(body),
+            &[context_header("Add Friend")],
+        )
+        .await?;
         Ok(())
     }
 
     pub async fn leave_guild(&self, guild: Id) -> Result<()> {
-        self.request(Method::DELETE, &format!("/users/@me/guilds/{guild}"), Some(json!({ "lurking": false }))).await?;
+        self.request(
+            Method::DELETE,
+            &format!("/users/@me/guilds/{guild}"),
+            Some(json!({ "lurking": false })),
+        )
+        .await?;
         Ok(())
     }
 
     /// Per-server settings (mute, hide muted channels…).
     pub async fn guild_settings(&self, guild: Id, patch: Value) -> Result<()> {
-        self.request(Method::PATCH, &format!("/users/@me/guilds/{guild}/settings"), Some(patch)).await?;
+        self.request(
+            Method::PATCH,
+            &format!("/users/@me/guilds/{guild}/settings"),
+            Some(patch),
+        )
+        .await?;
         Ok(())
     }
 
     /// Names and icons of games (applications), for Game Collection.
     pub async fn apps_public(&self, ids: &[Id]) -> Result<Vec<crate::model::AppInfo>> {
-        let q: Vec<String> = ids.iter().take(25).map(|i| format!("application_ids={i}")).collect();
-        let v = self.request(Method::GET, &format!("/applications/public?{}", q.join("&")), None).await?;
-        Ok(v.as_array().into_iter().flatten().filter_map(|a| serde_json::from_value(a.clone()).ok()).collect())
+        let q: Vec<String> = ids
+            .iter()
+            .take(25)
+            .map(|i| format!("application_ids={i}"))
+            .collect();
+        let v = self
+            .request(
+                Method::GET,
+                &format!("/applications/public?{}", q.join("&")),
+                None,
+            )
+            .await?;
+        Ok(v.as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|a| serde_json::from_value(a.clone()).ok())
+            .collect())
     }
 
     /// Ignore someone, or stop: Discord's `PUT` / `DELETE
@@ -733,29 +1000,53 @@ impl Http {
     /// the context, like its client.
     pub async fn set_ignored(&self, user: Id, on: bool, location: &str) -> Result<()> {
         let method = if on { Method::PUT } else { Method::DELETE };
-        self.request_with(method, &format!("/users/@me/relationships/{user}/ignore"), None, &[context_header(location)]).await?;
+        self.request_with(
+            method,
+            &format!("/users/@me/relationships/{user}/ignore"),
+            None,
+            &[context_header(location)],
+        )
+        .await?;
         Ok(())
     }
 
     /// Discord's game database entries for these ids (box art for the Board):
     /// `GET /games?game_ids=…`, twenty at a time like the web client.
     pub async fn games(&self, ids: &[Id]) -> Result<Vec<crate::model::AppInfo>> {
-        let q: Vec<String> = ids.iter().take(20).map(|i| format!("game_ids={i}")).collect();
-        let v = self.request(Method::GET, &format!("/games?{}", q.join("&")), None).await?;
-        Ok(v.as_array().into_iter().flatten().filter_map(crate::model::AppInfo::from_game).collect())
+        let q: Vec<String> = ids
+            .iter()
+            .take(20)
+            .map(|i| format!("game_ids={i}"))
+            .collect();
+        let v = self
+            .request(Method::GET, &format!("/games?{}", q.join("&")), None)
+            .await?;
+        Ok(v.as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(crate::model::AppInfo::from_game)
+            .collect())
     }
 
     /// The server card behind a server tag.
     pub async fn guild_profile(&self, guild: Id) -> Result<GuildProfile> {
-        let v = self.request(Method::GET, &format!("/guilds/{guild}/profile"), None).await?;
-        log::debug!("guild profile {guild}: traits {} features {}", v["traits"], v["features"]);
+        let v = self
+            .request(Method::GET, &format!("/guilds/{guild}/profile"), None)
+            .await?;
+        log::debug!(
+            "guild profile {guild}: traits {} features {}",
+            v["traits"],
+            v["features"]
+        );
         Ok(serde_json::from_value(v)?)
     }
 
     /// Recent mentions (the inbox), newest first.
     pub async fn mentions(&self) -> Result<Vec<Message>> {
         let path = "/users/@me/mentions?limit=25&roles=true&everyone=true";
-        Ok(serde_json::from_value(self.request(Method::GET, path, None).await?)?)
+        Ok(serde_json::from_value(
+            self.request(Method::GET, path, None).await?,
+        )?)
     }
 
     /// Discord's GIF picker: trending GIFs (no query) or a search, via Tenor.
@@ -779,7 +1070,10 @@ impl Http {
             data["type"] = json!(component_type);
             data["values"] = json!(v);
         }
-        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis() as u64)
+            .unwrap_or(0);
         let nonce = crate::model::Id::from_timestamp_ms(now).0.to_string();
         let body = json!({
             "type": 3,
@@ -792,7 +1086,8 @@ impl Http {
             "session_id": session_id,
             "data": data,
         });
-        self.request(Method::POST, "/interactions", Some(body)).await?;
+        self.request(Method::POST, "/interactions", Some(body))
+            .await?;
         Ok(())
     }
 
@@ -805,7 +1100,9 @@ impl Http {
 
     /// Your Orbs (Discord's quest currency).
     pub async fn orb_balance(&self) -> Result<u64> {
-        let v = self.request(Method::GET, "/users/@me/virtual-currency/balance", None).await?;
+        let v = self
+            .request(Method::GET, "/users/@me/virtual-currency/balance", None)
+            .await?;
         Ok(v["balance"].as_u64().unwrap_or(0))
     }
 
@@ -819,7 +1116,8 @@ impl Http {
             "traffic_metadata_raw": null,
             "traffic_metadata_sealed": traffic_sealed,
         });
-        self.request(Method::POST, &format!("/quests/{quest}/enroll"), Some(body)).await?;
+        self.request(Method::POST, &format!("/quests/{quest}/enroll"), Some(body))
+            .await?;
         Ok(())
     }
 
@@ -831,7 +1129,9 @@ impl Http {
     }
 
     pub async fn subscriptions(&self) -> Result<Vec<crate::commerce::Subscription>> {
-        let v = self.request(Method::GET, "/users/@me/billing/subscriptions", None).await?;
+        let v = self
+            .request(Method::GET, "/users/@me/billing/subscriptions", None)
+            .await?;
         Ok(serde_json::from_value(v)?)
     }
 
@@ -840,7 +1140,10 @@ impl Http {
     /// file's size, and Windows decodes it on the GPU.
     pub async fn gifs(&self, query: Option<&str>) -> Result<Vec<Gif>> {
         let path = match query {
-            Some(q) => format!("/gifs/search?q={}&media_format=mp4&provider=tenor&locale=en-US", url_encode(q)),
+            Some(q) => format!(
+                "/gifs/search?q={}&media_format=mp4&provider=tenor&locale=en-US",
+                url_encode(q)
+            ),
             None => "/gifs/trending-gifs?media_format=mp4&provider=tenor&locale=en-US".to_string(),
         };
         let v = self.request(Method::GET, &path, None).await?;
@@ -853,7 +1156,12 @@ impl Http {
     }
 
     /// Message search in a server (or a DM channel). Returns (total, hits).
-    pub async fn search(&self, guild: Option<Id>, channel: Id, query: &str) -> Result<(u64, Vec<Message>)> {
+    pub async fn search(
+        &self,
+        guild: Option<Id>,
+        channel: Id,
+        query: &str,
+    ) -> Result<(u64, Vec<Message>)> {
         let q = url_encode(query);
         let path = match guild {
             Some(g) => format!("/guilds/{g}/messages/search?content={q}"),
@@ -862,13 +1170,18 @@ impl Http {
         let v = self.request(Method::GET, &path, None).await?;
         if v.get("messages").is_none() {
             // 202: Discord is still indexing this server.
-            return Err(anyhow!("Discord is still indexing this server's messages. Try again in a few seconds."));
+            return Err(anyhow!(
+                "Discord is still indexing this server's messages. Try again in a few seconds."
+            ));
         }
         let total = v["total_results"].as_u64().unwrap_or(0);
         let mut hits = Vec::new();
         for group in v["messages"].as_array().into_iter().flatten() {
             let arr = group.as_array().cloned().unwrap_or_default();
-            let hit = arr.iter().find(|m| m["hit"].as_bool() == Some(true)).or_else(|| arr.first());
+            let hit = arr
+                .iter()
+                .find(|m| m["hit"].as_bool() == Some(true))
+                .or_else(|| arr.first());
             if let Some(m) = hit {
                 if let Ok(m) = serde_json::from_value::<Message>(m.clone()) {
                     hits.push(m);
@@ -879,27 +1192,52 @@ impl Http {
     }
 
     /// Mark a channel read up to `message`. Returns the ack token to send next time.
-    pub async fn ack(&self, channel: Id, message: Id, token: Option<String>) -> Result<Option<String>> {
+    pub async fn ack(
+        &self,
+        channel: Id,
+        message: Id,
+        token: Option<String>,
+    ) -> Result<Option<String>> {
         let path = format!("/channels/{channel}/messages/{message}/ack");
-        let v = self.request(Method::POST, &path, Some(json!({ "token": token, "manual": false }))).await?;
+        let v = self
+            .request(
+                Method::POST,
+                &path,
+                Some(json!({ "token": token, "manual": false })),
+            )
+            .await?;
         Ok(v.get("token").and_then(Value::as_str).map(String::from))
     }
 
     /// "Mark Unread": move the read marker back to just before `message`.
     pub async fn ack_manual(&self, channel: Id, message: Id, mention_count: u32) -> Result<()> {
         let path = format!("/channels/{channel}/messages/{message}/ack");
-        self.request(Method::POST, &path, Some(json!({ "manual": true, "mention_count": mention_count }))).await?;
+        self.request(
+            Method::POST,
+            &path,
+            Some(json!({ "manual": true, "mention_count": mention_count })),
+        )
+        .await?;
         Ok(())
     }
 
     pub async fn settings_proto(&self) -> Result<crate::settings_proto::UserSettings> {
-        let v = self.request(Method::GET, "/users/@me/settings-proto/1", None).await?;
-        let b64 = v.get("settings").and_then(Value::as_str).unwrap_or_default();
+        let v = self
+            .request(Method::GET, "/users/@me/settings-proto/1", None)
+            .await?;
+        let b64 = v
+            .get("settings")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
         Ok(crate::settings_proto::decode(b64)?)
     }
 
     /// Persist status / custom status (re-reads settings first for the data version).
-    pub async fn save_status(&self, status: &str, custom: Option<&crate::settings_proto::CustomStatus>) -> Result<()> {
+    pub async fn save_status(
+        &self,
+        status: &str,
+        custom: Option<&crate::settings_proto::CustomStatus>,
+    ) -> Result<()> {
         let current = self.settings_proto().await?;
         let patch = crate::settings_proto::encode_status_patch(&current, status, custom)?;
         self.request(
@@ -921,25 +1259,58 @@ impl Http {
     /// `add_friend`, with the answer to a captcha Discord demanded for it, and
     /// `stranger` once you've confirmed accepting a request from someone you
     /// share no friends or small servers with (Discord's "Accept friend request?").
-    pub async fn add_friend_with(&self, user: Id, captcha: Option<&crate::model::CaptchaAnswer>, stranger: bool, location: &str) -> Result<()> {
+    pub async fn add_friend_with(
+        &self,
+        user: Id,
+        captcha: Option<&crate::model::CaptchaAnswer>,
+        stranger: bool,
+        location: &str,
+    ) -> Result<()> {
         let mut extra = vec![context_header(location)];
         extra.extend(captcha_headers(captcha));
-        let body = if stranger { json!({ "confirm_stranger_request": true }) } else { json!({}) };
-        self.request_with(Method::PUT, &format!("/users/@me/relationships/{user}"), Some(body), &extra).await?;
+        let body = if stranger {
+            json!({ "confirm_stranger_request": true })
+        } else {
+            json!({})
+        };
+        self.request_with(
+            Method::PUT,
+            &format!("/users/@me/relationships/{user}"),
+            Some(body),
+            &extra,
+        )
+        .await?;
         Ok(())
     }
 
     /// Remove a friend / decline or cancel a request (`location` as in [`Http::add_friend`]).
     pub async fn remove_relationship(&self, user: Id, location: &str) -> Result<()> {
-        self.request_with(Method::DELETE, &format!("/users/@me/relationships/{user}"), None, &[context_header(location)]).await?;
+        self.request_with(
+            Method::DELETE,
+            &format!("/users/@me/relationships/{user}"),
+            None,
+            &[context_header(location)],
+        )
+        .await?;
         Ok(())
     }
 
     /// "Create Your Server": `body` is Discord's (name, icon, the template's
     /// channels, `guild_template_code`). Returns the new server's ID; the
     /// server itself arrives over the gateway (GUILD_CREATE).
-    pub async fn create_guild(&self, body: &Value, captcha: Option<&crate::model::CaptchaAnswer>) -> Result<Id> {
-        let v = self.request_with(Method::POST, "/guilds", Some(body.clone()), &captcha_headers(captcha)).await?;
+    pub async fn create_guild(
+        &self,
+        body: &Value,
+        captcha: Option<&crate::model::CaptchaAnswer>,
+    ) -> Result<Id> {
+        let v = self
+            .request_with(
+                Method::POST,
+                "/guilds",
+                Some(body.clone()),
+                &captcha_headers(captcha),
+            )
+            .await?;
         id_field(&v["id"]).ok_or_else(|| anyhow!("Discord didn't say which server it made"))
     }
 
@@ -947,16 +1318,27 @@ impl Http {
     /// client does (gateway `session` in the body, "Join Guild" as the
     /// context). `input` is what was typed; Discord sends it along. Returns
     /// the server's ID.
-    pub async fn join_invite(&self, code: &str, input: &str, session: Option<&str>, captcha: Option<&crate::model::CaptchaAnswer>) -> Result<Id> {
+    pub async fn join_invite(
+        &self,
+        code: &str,
+        input: &str,
+        session: Option<&str>,
+        captcha: Option<&crate::model::CaptchaAnswer>,
+    ) -> Result<Id> {
         let lookup = format!("/invites/{code}?inputValue={}&with_counts=true&with_expiration=true&with_permissions=true", url_encode(input));
         let invite = match self.request(Method::GET, &lookup, None).await {
             Ok(v) => v,
-            Err(e) if e.downcast_ref::<ApiError>().is_some_and(|a| a.status == 404) => {
+            Err(e)
+                if e.downcast_ref::<ApiError>()
+                    .is_some_and(|a| a.status == 404) =>
+            {
                 return Err(anyhow!("The invite is invalid or has expired."));
             }
             Err(e) => return Err(e),
         };
-        let guild = id_field(&invite["guild"]["id"]).or_else(|| id_field(&invite["guild_id"])).ok_or_else(|| anyhow!("That invite isn't to a server."))?;
+        let guild = id_field(&invite["guild"]["id"])
+            .or_else(|| id_field(&invite["guild_id"]))
+            .ok_or_else(|| anyhow!("That invite isn't to a server."))?;
         let context = json!({
             "location": "Join Guild",
             "location_guild_id": guild.to_string(),
@@ -972,7 +1354,13 @@ impl Http {
             Some(s) => json!({ "session_id": s }),
             None => json!({}),
         };
-        self.request_with(Method::POST, &format!("/invites/{code}"), Some(body), &extra).await?;
+        self.request_with(
+            Method::POST,
+            &format!("/invites/{code}"),
+            Some(body),
+            &extra,
+        )
+        .await?;
         Ok(guild)
     }
 
@@ -1004,8 +1392,17 @@ impl Http {
     }
 
     /// Add (`add = true`) or remove our reaction.
-    pub async fn react(&self, channel: Id, message: Id, emoji: &ReactionEmoji, add: bool) -> Result<()> {
-        let path = format!("/channels/{channel}/messages/{message}/reactions/{}/@me", emoji.api_path());
+    pub async fn react(
+        &self,
+        channel: Id,
+        message: Id,
+        emoji: &ReactionEmoji,
+        add: bool,
+    ) -> Result<()> {
+        let path = format!(
+            "/channels/{channel}/messages/{message}/reactions/{}/@me",
+            emoji.api_path()
+        );
         let method = if add { Method::PUT } else { Method::DELETE };
         self.request(method, &path, None).await?;
         Ok(())
@@ -1017,7 +1414,12 @@ impl Http {
         if self.token.is_none() {
             return Ok(());
         }
-        self.request(Method::POST, "/auth/logout", Some(json!({ "provider": null, "voip_provider": null }))).await?;
+        self.request(
+            Method::POST,
+            "/auth/logout",
+            Some(json!({ "provider": null, "voip_provider": null })),
+        )
+        .await?;
         Ok(())
     }
 }
@@ -1032,7 +1434,8 @@ mod tests {
     fn a_file_on_disk_is_sent_whole_with_its_length() {
         use std::io::{Read, Write};
         let data: Vec<u8> = (0..700_000u32).map(|i| (i * 31 % 251) as u8).collect();
-        let path = std::env::temp_dir().join(format!("rustcord-upload-test-{}.bin", std::process::id()));
+        let path =
+            std::env::temp_dir().join(format!("rustcord-upload-test-{}.bin", std::process::id()));
         std::fs::write(&path, &data).unwrap();
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();
@@ -1048,15 +1451,25 @@ mod tests {
                 }
             };
             let head = String::from_utf8_lossy(&got[..body_at]).to_lowercase();
-            let len: usize = head.lines().find_map(|l| l.strip_prefix("content-length: ")).unwrap().trim().parse().unwrap();
+            let len: usize = head
+                .lines()
+                .find_map(|l| l.strip_prefix("content-length: "))
+                .unwrap()
+                .trim()
+                .parse()
+                .unwrap();
             while got.len() < body_at + len {
                 let n = s.read(&mut buf).unwrap();
                 got.extend_from_slice(&buf[..n]);
             }
-            s.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 0\r\n\r\n").unwrap();
+            s.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 0\r\n\r\n")
+                .unwrap();
             (head, got[body_at..].to_vec())
         });
-        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
         let status = rt.block_on(async {
             reqwest::Client::new()
                 .put(format!("http://127.0.0.1:{port}/upload"))
@@ -1070,15 +1483,24 @@ mod tests {
         let (head, body) = server.join().unwrap();
         std::fs::remove_file(&path).ok();
         assert!(status.is_success());
-        assert!(!head.contains("transfer-encoding"), "sent in chunks: {head}");
+        assert!(
+            !head.contains("transfer-encoding"),
+            "sent in chunks: {head}"
+        );
         assert!(body == data, "the file arrived changed");
     }
 
     #[test]
     fn invite_codes_from_what_people_paste() {
         assert_eq!(invite_code("hTKzmak").as_deref(), Some("hTKzmak"));
-        assert_eq!(invite_code(" https://discord.gg/hTKzmak ").as_deref(), Some("hTKzmak"));
-        assert_eq!(invite_code("https://discord.com/invite/wumpus-friends?event=1").as_deref(), Some("wumpus-friends"));
+        assert_eq!(
+            invite_code(" https://discord.gg/hTKzmak ").as_deref(),
+            Some("hTKzmak")
+        );
+        assert_eq!(
+            invite_code("https://discord.com/invite/wumpus-friends?event=1").as_deref(),
+            Some("wumpus-friends")
+        );
         assert_eq!(invite_code("discord.gg/abc/").as_deref(), Some("abc"));
         assert_eq!(invite_code("../../users/@me"), None);
         assert_eq!(invite_code(""), None);
@@ -1086,13 +1508,21 @@ mod tests {
 
     #[test]
     fn logged_paths_have_no_query() {
-        assert_eq!(log_path("/guilds/1/messages/search?content=private%20words"), "/guilds/1/messages/search");
+        assert_eq!(
+            log_path("/guilds/1/messages/search?content=private%20words"),
+            "/guilds/1/messages/search"
+        );
         assert_eq!(log_path("/users/@me"), "/users/@me");
     }
 
     #[test]
     fn api_errors_keep_their_text_and_code() {
-        let e: anyhow::Error = ApiError { status: 400, code: Some(STRANGER_REQUEST_NEEDS_CONFIRMATION), message: "Confirm it".into() }.into();
+        let e: anyhow::Error = ApiError {
+            status: 400,
+            code: Some(STRANGER_REQUEST_NEEDS_CONFIRMATION),
+            message: "Confirm it".into(),
+        }
+        .into();
         assert_eq!(ApiError::code_of(&e), Some(80013));
         assert_eq!(format!("{e:#}"), "Discord returned 400: Confirm it");
         // Through added context too.

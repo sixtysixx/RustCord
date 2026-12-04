@@ -46,7 +46,10 @@ fn decode_limits(key: &str) -> (usize, usize, usize) {
 /// thumbnail's.
 fn decode_limits_within(key: &str, normal: (usize, usize)) -> (usize, usize, usize) {
     let fragment = key.rsplit('#').next().unwrap_or("");
-    let thumb = fragment.rsplit_once(THUMB_TAG).and_then(|(_, s)| s.split_once('x')).and_then(|(w, h)| Some((w.parse().ok()?, h.trim_end_matches('~').parse().ok()?)));
+    let thumb = fragment
+        .rsplit_once(THUMB_TAG)
+        .and_then(|(_, s)| s.split_once('x'))
+        .and_then(|(w, h)| Some((w.parse().ok()?, h.trim_end_matches('~').parse().ok()?)));
     match thumb {
         Some((w, h)) => (usize::min(w, MAX_W), usize::min(h, MAX_W), MAX_THUMB_FRAMES),
         None => (normal.0, normal.1, MAX_FRAMES),
@@ -56,7 +59,11 @@ fn decode_limits_within(key: &str, normal: (usize, usize)) -> (usize, usize, usi
 /// Whether `url`'s clip is decoded, decoding or released (asking for its
 /// frames then starts nothing new).
 pub fn known(url: &str) -> bool {
-    LOADER.get().is_some_and(|l| l.clips.lock().is_ok_and(|c| c.contains_key(clip_key(url).as_ref())))
+    LOADER.get().is_some_and(|l| {
+        l.clips
+            .lock()
+            .is_ok_and(|c| c.contains_key(clip_key(url).as_ref()))
+    })
 }
 /// One shared animation clock: ~30 redraws a second at most.
 const TICK_MS: u64 = 33;
@@ -134,7 +141,11 @@ impl Packed {
                 vs[cy * cw + cx] = (((128 * r - 107 * g - 21 * b) >> 8) + 128).clamp(0, 255) as u8;
             }
         }
-        Self { w, h, data: data.into_boxed_slice() }
+        Self {
+            w,
+            h,
+            data: data.into_boxed_slice(),
+        }
     }
 
     fn unpack(&self) -> ColorImage {
@@ -155,12 +166,17 @@ impl Packed {
                 let b = (l + ((454 * u) >> 8)).clamp(0, 255) as u8;
                 pixels.push(match alphas.get(y * w + x) {
                     // (Premultiplied: colour never above its alpha.)
-                    Some(&a) => egui::Color32::from_rgba_premultiplied(r.min(a), g.min(a), b.min(a), a),
+                    Some(&a) => {
+                        egui::Color32::from_rgba_premultiplied(r.min(a), g.min(a), b.min(a), a)
+                    }
                     None => egui::Color32::from_rgb(r, g, b),
                 });
             }
         }
-        ColorImage { size: [w, h], pixels }
+        ColorImage {
+            size: [w, h],
+            pixels,
+        }
     }
 }
 
@@ -202,9 +218,23 @@ impl Collected {
             }
             i % keep_every == 0
         };
-        let frames: Vec<Arc<ColorImage>> = self.rgba.into_iter().enumerate().filter_map(|(i, (f, ms))| keep(i, ms).then_some(f)).collect();
-        let packed: Vec<Packed> = self.packed.into_iter().enumerate().filter_map(|(i, (f, ms))| keep(i, ms).then_some(f)).collect();
-        Ok(Clip { frames, packed, ends_ms })
+        let frames: Vec<Arc<ColorImage>> = self
+            .rgba
+            .into_iter()
+            .enumerate()
+            .filter_map(|(i, (f, ms))| keep(i, ms).then_some(f))
+            .collect();
+        let packed: Vec<Packed> = self
+            .packed
+            .into_iter()
+            .enumerate()
+            .filter_map(|(i, (f, ms))| keep(i, ms).then_some(f))
+            .collect();
+        Ok(Clip {
+            frames,
+            packed,
+            ends_ms,
+        })
     }
 }
 
@@ -227,12 +257,20 @@ impl Clip {
     }
 
     fn byte_size(&self) -> usize {
-        self.frames.iter().map(|f| f.pixels.len() * 4).sum::<usize>() + self.packed.iter().map(|p| p.data.len()).sum::<usize>()
+        self.frames
+            .iter()
+            .map(|f| f.pixels.len() * 4)
+            .sum::<usize>()
+            + self.packed.iter().map(|p| p.data.len()).sum::<usize>()
     }
 
     /// This clip with only its first frame.
     fn still(&self) -> Clip {
-        Clip { frames: vec![self.image(0)], packed: Vec::new(), ends_ms: vec![0] }
+        Clip {
+            frames: vec![self.image(0)],
+            packed: Vec::new(),
+            ends_ms: vec![0],
+        }
     }
 }
 
@@ -254,55 +292,77 @@ pub struct VideoLoader {
 static LOADER: OnceLock<Arc<VideoLoader>> = OnceLock::new();
 
 pub fn install(ctx: &egui::Context) {
-    let loader = LOADER.get_or_init(|| Arc::new(VideoLoader::default())).clone();
+    let loader = LOADER
+        .get_or_init(|| Arc::new(VideoLoader::default()))
+        .clone();
     let _ = CTX.set(ctx.clone());
     // Two decode threads for all animations (not a thread per GIF).
     let (tx, rx) = std::sync::mpsc::channel::<(String, Arc<[u8]>)>();
     let rx = Arc::new(Mutex::new(rx));
     for i in 0..2 {
         let (rx, ctx) = (rx.clone(), ctx.clone());
-        let _ = std::thread::Builder::new().name(format!("rustcord-anim-{i}")).spawn(move || loop {
-            let job = rx.lock().ok().and_then(|r| r.recv().ok());
-            let Some((key, bytes)) = job else { return };
-            let file = key.clone();
-            let result = if bytes.iter().find(|b| !b.is_ascii_whitespace()) == Some(&b'{') {
-                // Lottie (Discord's own stickers): JSON drawn frame by frame.
-                decode_lottie(&bytes, &key)
-            } else if bytes.starts_with(b"GIF8") {
-                decode_gif(&bytes, decode_limits(&key))
-            } else if bytes.starts_with(b"\x89PNG") {
-                // Avatar decorations and profile effects: animated PNG (APNG).
-                decode_apng(&bytes, decode_limits_within(&key, (640, 1100)))
-            } else if bytes.len() > 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
-                decode_webp(&bytes, decode_limits_within(&key, (640, 1100)))
-            } else {
-                decode_mp4(&bytes, decode_limits(&key))
-            };
-            let state = match result {
-                Ok(clip) => {
-                    let size = clip.frames.first().map(|f| f.size).or_else(|| clip.packed.first().map(|p| [p.w, p.h])).unwrap_or_default();
-                    log::debug!("anim: {} decoded, {} frames at {}x{}, {} KB", crate::net_images::log_url(&key), clip.len(), size[0], size[1], clip.byte_size() / 1024);
-                    State::Ready(Arc::new(clip), Instant::now())
-                }
-                Err(e) => {
-                    log::debug!("animation decode failed for {}: {e}", crate::net_images::log_url(&key));
-                    State::Failed(e)
-                }
-            };
-            if let Some(l) = LOADER.get() {
-                if let Ok(mut c) = l.clips.lock() {
-                    // Only if not forgotten meanwhile.
-                    if matches!(c.get(&key), Some(State::Decoding | State::Released(_, true))) {
-                        c.insert(key, state);
+        let _ = std::thread::Builder::new()
+            .name(format!("rustcord-anim-{i}"))
+            .spawn(move || loop {
+                let job = rx.lock().ok().and_then(|r| r.recv().ok());
+                let Some((key, bytes)) = job else { return };
+                let file = key.clone();
+                let result = if bytes.iter().find(|b| !b.is_ascii_whitespace()) == Some(&b'{') {
+                    // Lottie (Discord's own stickers): JSON drawn frame by frame.
+                    decode_lottie(&bytes, &key)
+                } else if bytes.starts_with(b"GIF8") {
+                    decode_gif(&bytes, decode_limits(&key))
+                } else if bytes.starts_with(b"\x89PNG") {
+                    // Avatar decorations and profile effects: animated PNG (APNG).
+                    decode_apng(&bytes, decode_limits_within(&key, (640, 1100)))
+                } else if bytes.len() > 12 && &bytes[..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
+                    decode_webp(&bytes, decode_limits_within(&key, (640, 1100)))
+                } else {
+                    decode_mp4(&bytes, decode_limits(&key))
+                };
+                let state = match result {
+                    Ok(clip) => {
+                        let size = clip
+                            .frames
+                            .first()
+                            .map(|f| f.size)
+                            .or_else(|| clip.packed.first().map(|p| [p.w, p.h]))
+                            .unwrap_or_default();
+                        log::debug!(
+                            "anim: {} decoded, {} frames at {}x{}, {} KB",
+                            crate::net_images::log_url(&key),
+                            clip.len(),
+                            size[0],
+                            size[1],
+                            clip.byte_size() / 1024
+                        );
+                        State::Ready(Arc::new(clip), Instant::now())
+                    }
+                    Err(e) => {
+                        log::debug!(
+                            "animation decode failed for {}: {e}",
+                            crate::net_images::log_url(&key)
+                        );
+                        State::Failed(e)
+                    }
+                };
+                if let Some(l) = LOADER.get() {
+                    if let Ok(mut c) = l.clips.lock() {
+                        // Only if not forgotten meanwhile.
+                        if matches!(
+                            c.get(&key),
+                            Some(State::Decoding | State::Released(_, true))
+                        ) {
+                            c.insert(key, state);
+                        }
                     }
                 }
-            }
-            drop(bytes);
-            // The clip is decoded: its file isn't needed in memory any more.
-            crate::net_images::forget_file(clip_source(&file));
-            crate::diagnostics::release_this_threads_memory();
-            ctx.request_repaint();
-        });
+                drop(bytes);
+                // The clip is decoded: its file isn't needed in memory any more.
+                crate::net_images::forget_file(clip_source(&file));
+                crate::diagnostics::release_this_threads_memory();
+                ctx.request_repaint();
+            });
     }
     let _ = JOBS.set(Mutex::new(tx));
     ctx.add_image_loader(loader);
@@ -356,8 +416,13 @@ fn clip_source(key: &str) -> &str {
 
 /// The clip could not be decoded (a codec Windows doesn't have, a broken file).
 pub fn failed(url: &str) -> bool {
-    let Some(loader) = LOADER.get() else { return false };
-    loader.clips.lock().is_ok_and(|c| matches!(c.get(clip_key(url).as_ref()), Some(State::Failed(_))))
+    let Some(loader) = LOADER.get() else {
+        return false;
+    };
+    loader
+        .clips
+        .lock()
+        .is_ok_and(|c| matches!(c.get(clip_key(url).as_ref()), Some(State::Failed(_))))
 }
 
 /// [`current_frame`] with the app's context (for code without one at hand).
@@ -385,7 +450,12 @@ pub fn frame_at(ctx: &egui::Context, url: &str, at_ms: u64, looped: bool) -> Opt
     frame_of(ctx, url, true, Some((at_ms, looped)))
 }
 
-fn frame_of(ctx: &egui::Context, url: &str, playing: bool, own_clock: Option<(u64, bool)>) -> Option<String> {
+fn frame_of(
+    ctx: &egui::Context,
+    url: &str,
+    playing: bool,
+    own_clock: Option<(u64, bool)>,
+) -> Option<String> {
     let loader = LOADER.get()?;
     let key = clip_key(url);
     let url = key.as_ref();
@@ -433,11 +503,16 @@ fn frame_of(ctx: &egui::Context, url: &str, playing: bool, own_clock: Option<(u6
     let now = match own_clock {
         Some((at, true)) => at % total,
         // Played through: its last frame, and nothing more to wake for.
-        Some((at, false)) if at >= total => return Some(format!("{url}{FRAME_TAG}{}", clip.len() - 1)),
+        Some((at, false)) if at >= total => {
+            return Some(format!("{url}{FRAME_TAG}{}", clip.len() - 1))
+        }
         Some((at, false)) => at,
         None => t % total,
     };
-    let idx = clip.ends_ms.partition_point(|&end| end <= now).min(clip.len() - 1);
+    let idx = clip
+        .ends_ms
+        .partition_point(|&end| end <= now)
+        .min(clip.len() - 1);
     // The shared clock: the next redraw this clip needs, moved onto a global
     // 33 ms grid so every animation on screen asks for the *same* moment —
     // any number of them then costs ≤ 30 redraws a second.
@@ -449,7 +524,9 @@ fn frame_of(ctx: &egui::Context, url: &str, playing: bool, own_clock: Option<(u6
     // egui wakes one predicted frame *before* any delay it's given (to not
     // overshoot); without adding it back, 33 ms became ~17 ms (60 fps).
     let early = ctx.input(|i| i.predicted_dt).max(0.0) as f64;
-    ctx.request_repaint_after(std::time::Duration::from_secs_f64((tick - t) as f64 / 1000.0 + early));
+    ctx.request_repaint_after(std::time::Duration::from_secs_f64(
+        (tick - t) as f64 / 1000.0 + early,
+    ));
     Some(format!("{url}{FRAME_TAG}{idx}"))
 }
 
@@ -457,7 +534,9 @@ fn frame_of(ctx: &egui::Context, url: &str, playing: bool, own_clock: Option<(u6
 /// every few seconds by the texture cache's sweep).
 pub fn release_idle() {
     let Some(loader) = LOADER.get() else { return };
-    let Ok(mut clips) = loader.clips.lock() else { return };
+    let Ok(mut clips) = loader.clips.lock() else {
+        return;
+    };
     for state in clips.values_mut() {
         if let State::Ready(clip, played) = state {
             if clip.len() > 1 && played.elapsed() >= IDLE {
@@ -471,14 +550,23 @@ impl VideoLoader {
     /// Decode a released clip again. Its file may have to come back from
     /// disk first: then this is simply tried again on the next frame.
     fn redecode(&self, ctx: &egui::Context, url: &str) {
-        let Ok(BytesPoll::Ready { bytes, .. }) = ctx.try_load_bytes(clip_source(url)) else { return };
-        let Ok(mut clips) = self.clips.lock() else { return };
-        let Some(State::Released(_, decoding)) = clips.get_mut(url) else { return };
+        let Ok(BytesPoll::Ready { bytes, .. }) = ctx.try_load_bytes(clip_source(url)) else {
+            return;
+        };
+        let Ok(mut clips) = self.clips.lock() else {
+            return;
+        };
+        let Some(State::Released(_, decoding)) = clips.get_mut(url) else {
+            return;
+        };
         if *decoding {
             return;
         }
         let bytes: Arc<[u8]> = Arc::from(&bytes[..]);
-        *decoding = JOBS.get().and_then(|j| j.lock().ok()).is_some_and(|tx| tx.send((url.to_string(), bytes)).is_ok());
+        *decoding = JOBS
+            .get()
+            .and_then(|j| j.lock().ok())
+            .is_some_and(|tx| tx.send((url.to_string(), bytes)).is_ok());
     }
 }
 
@@ -488,12 +576,19 @@ impl ImageLoader for VideoLoader {
     }
 
     fn load(&self, ctx: &egui::Context, uri: &str, _: SizeHint) -> ImageLoadResult {
-        let Some((base, idx)) = split_frame_uri(uri) else { return Err(LoadError::NotSupported) };
+        let Some((base, idx)) = split_frame_uri(uri) else {
+            return Err(LoadError::NotSupported);
+        };
         {
-            let clips = self.clips.lock().map_err(|_| LoadError::Loading("poisoned".into()))?;
+            let clips = self
+                .clips
+                .lock()
+                .map_err(|_| LoadError::Loading("poisoned".into()))?;
             match clips.get(base) {
                 Some(State::Ready(c, _) | State::Released(c, _)) => {
-                    return Ok(ImagePoll::Ready { image: c.image(idx) });
+                    return Ok(ImagePoll::Ready {
+                        image: c.image(idx),
+                    });
                 }
                 Some(State::Decoding) => return Ok(ImagePoll::Pending { size: None }),
                 Some(State::Failed(e)) => return Err(LoadError::Loading(e.clone())),
@@ -507,7 +602,11 @@ impl ImageLoader for VideoLoader {
                 if let Ok(mut c) = self.clips.lock() {
                     c.insert(base.to_string(), State::Decoding);
                 }
-                let sent = JOBS.get().and_then(|j| j.lock().ok()).map(|tx| tx.send((base.to_string(), bytes)).is_ok()).unwrap_or(false);
+                let sent = JOBS
+                    .get()
+                    .and_then(|j| j.lock().ok())
+                    .map(|tx| tx.send((base.to_string(), bytes)).is_ok())
+                    .unwrap_or(false);
                 if !sent {
                     return Err(LoadError::Loading("animation decoder not running".into()));
                 }
@@ -548,12 +647,19 @@ impl ImageLoader for VideoLoader {
 /// MP4 → frames scaled to fit `limits` (see [`decode_limits`]), with their
 /// timing (GIF clips).
 #[cfg(windows)]
-fn decode_mp4(bytes: &[u8], (max_w, max_h, max_frames): (usize, usize, usize)) -> Result<Clip, String> {
+fn decode_mp4(
+    bytes: &[u8],
+    (max_w, max_h, max_frames): (usize, usize, usize),
+) -> Result<Clip, String> {
     let mut frames: Vec<(i64, Packed)> = Vec::new();
-    mp4_frames(bytes, &|w, h, px| scale_within(w, h, px, max_w, max_h), &mut |ts, img| {
-        frames.push((ts, Packed::pack(&img)));
-        frames.len() < max_frames * 3
-    })?;
+    mp4_frames(
+        bytes,
+        &|w, h, px| scale_within(w, h, px, max_w, max_h),
+        &mut |ts, img| {
+            frames.push((ts, Packed::pack(&img)));
+            frames.len() < max_frames * 3
+        },
+    )?;
     clip_from_frames(frames, max_frames)
 }
 
@@ -561,8 +667,18 @@ fn decode_mp4(bytes: &[u8], (max_w, max_h, max_frames): (usize, usize, usize)) -
 /// profile, B-frames, GPU-assisted), handing each frame (timestamp in 100 ns,
 /// image made by `scale`) to `on_frame` until it returns false.
 #[cfg(windows)]
-pub fn mp4_frames(bytes: &[u8], scale: &dyn Fn(usize, usize, Vec<u8>) -> ColorImage, on_frame: &mut dyn FnMut(i64, ColorImage) -> bool) -> Result<(), String> {
-    mp4_frames_ctl(MediaSrc::Bytes(bytes), scale, &mut || None, &mut |_| {}, on_frame)
+pub fn mp4_frames(
+    bytes: &[u8],
+    scale: &dyn Fn(usize, usize, Vec<u8>) -> ColorImage,
+    on_frame: &mut dyn FnMut(i64, ColorImage) -> bool,
+) -> Result<(), String> {
+    mp4_frames_ctl(
+        MediaSrc::Bytes(bytes),
+        scale,
+        &mut || None,
+        &mut |_| {},
+        on_frame,
+    )
 }
 
 /// Where a video comes from: bytes already in memory (short GIF clips), or
@@ -576,17 +692,23 @@ pub enum MediaSrc<'a> {
 }
 
 #[cfg(windows)]
-unsafe fn open_reader(src: MediaSrc, attrs: Option<&windows::Win32::Media::MediaFoundation::IMFAttributes>) -> Result<windows::Win32::Media::MediaFoundation::IMFSourceReader, String> {
+unsafe fn open_reader(
+    src: MediaSrc,
+    attrs: Option<&windows::Win32::Media::MediaFoundation::IMFAttributes>,
+) -> Result<windows::Win32::Media::MediaFoundation::IMFSourceReader, String> {
     use windows::Win32::Media::MediaFoundation::*;
     use windows::Win32::UI::Shell::SHCreateMemStream;
     let e = |e: windows::core::Error| e.message().to_string();
     match src {
         MediaSrc::Bytes(bytes) => {
-            let stream = SHCreateMemStream(Some(bytes)).ok_or("couldn't wrap the video in memory")?;
+            let stream =
+                SHCreateMemStream(Some(bytes)).ok_or("couldn't wrap the video in memory")?;
             let bs = MFCreateMFByteStreamOnStream(&stream).map_err(e)?;
             MFCreateSourceReaderFromByteStream(&bs, attrs).map_err(e)
         }
-        MediaSrc::Url(url) => MFCreateSourceReaderFromURL(&windows::core::HSTRING::from(url), attrs).map_err(e),
+        MediaSrc::Url(url) => {
+            MFCreateSourceReaderFromURL(&windows::core::HSTRING::from(url), attrs).map_err(e)
+        }
     }
 }
 
@@ -612,16 +734,22 @@ pub fn mp4_frames_ctl(
             MFCreateAttributes(&mut attrs, 2).map_err(e)?;
             let attrs = attrs.ok_or("no attributes")?;
             // Let the reader convert whatever the decoder outputs to RGB32.
-            attrs.SetUINT32(&MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING, 1).map_err(e)?;
+            attrs
+                .SetUINT32(&MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING, 1)
+                .map_err(e)?;
             let reader = open_reader(src, Some(&attrs))?;
             let stream_ix = MF_SOURCE_READER_FIRST_VIDEO_STREAM.0 as u32;
             // Only pictures here: the sound has its own reader.
             let _ = reader.SetStreamSelection(MF_SOURCE_READER_ALL_STREAMS.0 as u32, false);
             let _ = reader.SetStreamSelection(stream_ix, true);
             let want = MFCreateMediaType().map_err(e)?;
-            want.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video).map_err(e)?;
-            want.SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_RGB32).map_err(e)?;
-            reader.SetCurrentMediaType(stream_ix, None, &want).map_err(e)?;
+            want.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video)
+                .map_err(e)?;
+            want.SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_RGB32)
+                .map_err(e)?;
+            reader
+                .SetCurrentMediaType(stream_ix, None, &want)
+                .map_err(e)?;
             // Frame layout: (width, height, stride, visible x, y, w, h). The
             // decoder may change it after the first frame (it learns the real,
             // padded size), so it's re-read whenever the reader says so.
@@ -654,7 +782,9 @@ pub fn mp4_frames_ctl(
                 Ok((w, h, stride, ax, ay, aw, ah))
             };
             let (mut w, mut h, mut stride, mut ax, mut ay, mut aw, mut ah) = format(&reader)?;
-            if let Ok(pv) = reader.GetPresentationAttribute(MF_SOURCE_READER_MEDIASOURCE.0 as u32, &MF_PD_DURATION) {
+            if let Ok(pv) = reader
+                .GetPresentationAttribute(MF_SOURCE_READER_MEDIASOURCE.0 as u32, &MF_PD_DURATION)
+            {
                 if let Ok(d) = u64::try_from(&pv) {
                     on_duration(d as i64);
                 }
@@ -663,12 +793,23 @@ pub fn mp4_frames_ctl(
             loop {
                 if let Some(pos) = seek() {
                     let at = windows::core::PROPVARIANT::from(pos.max(0));
-                    reader.SetCurrentPosition(&windows::core::GUID::zeroed(), &at).map_err(e)?;
+                    reader
+                        .SetCurrentPosition(&windows::core::GUID::zeroed(), &at)
+                        .map_err(e)?;
                 }
                 let mut flags = 0u32;
                 let mut ts = 0i64;
                 let mut sample: Option<IMFSample> = None;
-                reader.ReadSample(stream_ix, 0, None, Some(&mut flags), Some(&mut ts), Some(&mut sample)).map_err(e)?;
+                reader
+                    .ReadSample(
+                        stream_ix,
+                        0,
+                        None,
+                        Some(&mut flags),
+                        Some(&mut ts),
+                        Some(&mut sample),
+                    )
+                    .map_err(e)?;
                 if flags & MF_SOURCE_READERF_ENDOFSTREAM.0 as u32 != 0 {
                     break;
                 }
@@ -710,7 +851,11 @@ pub fn mp4_frames_ctl(
                     buf.Lock(&mut ptr, None, Some(&mut len)).map_err(e)?;
                     let data = std::slice::from_raw_parts(ptr, len as usize);
                     // Pitch: the media type's stride, else from the buffer size.
-                    let row = if stride.unsigned_abs() as usize >= w * 4 { stride.unsigned_abs() as usize } else { (len as usize / h).max(w * 4) };
+                    let row = if stride.unsigned_abs() as usize >= w * 4 {
+                        stride.unsigned_abs() as usize
+                    } else {
+                        (len as usize / h).max(w * 4)
+                    };
                     for y in 0..ah {
                         let sy = ay + y;
                         let src_y = if stride < 0 { h - 1 - sy } else { sy };
@@ -758,16 +903,22 @@ pub fn mp4_audio_stream(
                 return Ok(false);
             }
             let want = MFCreateMediaType().map_err(e)?;
-            want.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio).map_err(e)?;
-            want.SetGUID(&MF_MT_SUBTYPE, &MFAudioFormat_PCM).map_err(e)?;
-            want.SetUINT32(&MF_MT_AUDIO_BITS_PER_SAMPLE, 16).map_err(e)?;
+            want.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio)
+                .map_err(e)?;
+            want.SetGUID(&MF_MT_SUBTYPE, &MFAudioFormat_PCM)
+                .map_err(e)?;
+            want.SetUINT32(&MF_MT_AUDIO_BITS_PER_SAMPLE, 16)
+                .map_err(e)?;
             if reader.SetCurrentMediaType(ix, None, &want).is_err() {
                 return Ok(false);
             }
             let got = reader.GetCurrentMediaType(ix).map_err(e)?;
             let channels = got.GetUINT32(&MF_MT_AUDIO_NUM_CHANNELS).map_err(e)?;
             let rate = got.GetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND).map_err(e)?;
-            if got.GetUINT32(&MF_MT_AUDIO_BITS_PER_SAMPLE).unwrap_or(16) != 16 || channels == 0 || rate == 0 {
+            if got.GetUINT32(&MF_MT_AUDIO_BITS_PER_SAMPLE).unwrap_or(16) != 16
+                || channels == 0
+                || rate == 0
+            {
                 return Err("unexpected audio format".into());
             }
             on_format(channels as u16, rate);
@@ -775,7 +926,9 @@ pub fn mp4_audio_stream(
             loop {
                 if let Some(pos) = seek() {
                     let at = windows::core::PROPVARIANT::from(pos.max(0));
-                    reader.SetCurrentPosition(&windows::core::GUID::zeroed(), &at).map_err(e)?;
+                    reader
+                        .SetCurrentPosition(&windows::core::GUID::zeroed(), &at)
+                        .map_err(e)?;
                     ended = false;
                 }
                 if ended {
@@ -788,7 +941,9 @@ pub fn mp4_audio_stream(
                 }
                 let mut flags = 0u32;
                 let mut sample: Option<IMFSample> = None;
-                reader.ReadSample(ix, 0, None, Some(&mut flags), None, Some(&mut sample)).map_err(e)?;
+                reader
+                    .ReadSample(ix, 0, None, Some(&mut flags), None, Some(&mut sample))
+                    .map_err(e)?;
                 if flags & MF_SOURCE_READERF_ENDOFSTREAM.0 as u32 != 0 {
                     ended = true;
                     continue;
@@ -799,7 +954,10 @@ pub fn mp4_audio_stream(
                 let mut len = 0u32;
                 buf.Lock(&mut ptr, None, Some(&mut len)).map_err(e)?;
                 let data = std::slice::from_raw_parts(ptr, len as usize);
-                let pcm: Vec<f32> = data.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0).collect();
+                let pcm: Vec<f32> = data
+                    .chunks_exact(2)
+                    .map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0)
+                    .collect();
                 let _ = buf.Unlock();
                 if !on_chunk(pcm) {
                     return Ok(true);
@@ -821,8 +979,15 @@ fn clip_from_frames(frames: Vec<(i64, Packed)>, max_frames: usize) -> Result<Cli
             }
             // Timing from timestamps (100 ns units); keep at most `max_frames`.
             let keep_every = frames.len().div_ceil(max_frames).max(1);
-            let last_gap = if frames.len() > 1 { frames[frames.len() - 1].0 - frames[frames.len() - 2].0 } else { 1_000_000 };
-            let end_ts = frames.last().map(|f| f.0 + last_gap.max(100_000)).unwrap_or(0);
+            let last_gap = if frames.len() > 1 {
+                frames[frames.len() - 1].0 - frames[frames.len() - 2].0
+            } else {
+                1_000_000
+            };
+            let end_ts = frames
+                .last()
+                .map(|f| f.0 + last_gap.max(100_000))
+                .unwrap_or(0);
             let mut ends_ms = Vec::new();
             let start = frames[0].0;
             let stamps: Vec<i64> = frames.iter().map(|f| f.0).collect();
@@ -832,7 +997,11 @@ fn clip_from_frames(frames: Vec<(i64, Packed)>, max_frames: usize) -> Result<Cli
                 let next_ts = kept.get(k + 1).map(|&j| stamps[j]).unwrap_or(end_ts);
                 ends_ms.push(((next_ts - start).max(0) / 10_000) as u64);
             }
-            let out: Vec<Packed> = frames.into_iter().step_by(keep_every).map(|f| f.1).collect();
+            let out: Vec<Packed> = frames
+                .into_iter()
+                .step_by(keep_every)
+                .map(|f| f.1)
+                .collect();
             // Strictly increasing ends (some clips repeat timestamps).
             let mut prev = 0;
             for end in ends_ms.iter_mut() {
@@ -840,8 +1009,17 @@ fn clip_from_frames(frames: Vec<(i64, Packed)>, max_frames: usize) -> Result<Cli
                 prev = *end;
             }
             let (w, h) = out.first().map_or((0, 0), |p| (p.w, p.h));
-            log::debug!("gifv: {total} frames decoded, {} kept at {w}x{h} ({} KB), {} ms long", out.len(), out.iter().map(|p| p.data.len()).sum::<usize>() / 1024, ends_ms.last().copied().unwrap_or(0));
-            Ok(Clip { frames: Vec::new(), packed: out, ends_ms })
+            log::debug!(
+                "gifv: {total} frames decoded, {} kept at {w}x{h} ({} KB), {} ms long",
+                out.len(),
+                out.iter().map(|p| p.data.len()).sum::<usize>() / 1024,
+                ends_ms.last().copied().unwrap_or(0)
+            );
+            Ok(Clip {
+                frames: Vec::new(),
+                packed: out,
+                ends_ms,
+            })
         }
     }
 }
@@ -853,15 +1031,23 @@ fn decode_mp4(_bytes: &[u8], _limits: (usize, usize, usize)) -> Result<Clip, Str
 
 /// GIF file → frames scaled to fit `limits` (see [`decode_limits`]), with
 /// their timing.
-fn decode_gif(bytes: &[u8], (max_w, max_h, max_frames): (usize, usize, usize)) -> Result<Clip, String> {
+fn decode_gif(
+    bytes: &[u8],
+    (max_w, max_h, max_frames): (usize, usize, usize),
+) -> Result<Clip, String> {
     use image::AnimationDecoder;
-    let decoder = image::codecs::gif::GifDecoder::new(std::io::Cursor::new(bytes)).map_err(|e| e.to_string())?;
+    let decoder = image::codecs::gif::GifDecoder::new(std::io::Cursor::new(bytes))
+        .map_err(|e| e.to_string())?;
     let mut out = Collected::default();
     for f in decoder.into_frames().take(max_frames * 3) {
         let f = f.map_err(|e| e.to_string())?;
         let (num, den) = f.delay().numer_denom_ms();
         // Browsers (and Discord) treat tiny GIF delays as 100 ms.
-        let ms = if den == 0 { 100 } else { (num / den.max(1)) as u64 };
+        let ms = if den == 0 {
+            100
+        } else {
+            (num / den.max(1)) as u64
+        };
         let ms = if ms <= 10 { 100 } else { ms };
         let buf = f.into_buffer();
         let (w, h) = (buf.width() as usize, buf.height() as usize);
@@ -872,12 +1058,19 @@ fn decode_gif(bytes: &[u8], (max_w, max_h, max_frames): (usize, usize, usize)) -
 
 /// Frames from an `AnimationDecoder` (APNG, animated WebP), at full size up to
 /// the limits (decorations and profile effects are small already), with timing.
-fn decode_frames(frames: image::Frames<'_>, (max_w, max_h, max_frames): (usize, usize, usize)) -> Result<Clip, String> {
+fn decode_frames(
+    frames: image::Frames<'_>,
+    (max_w, max_h, max_frames): (usize, usize, usize),
+) -> Result<Clip, String> {
     let mut out = Collected::default();
     for f in frames.take(max_frames * 3) {
         let f = f.map_err(|e| e.to_string())?;
         let (num, den) = f.delay().numer_denom_ms();
-        let ms = if den == 0 { 40 } else { (num / den.max(1)) as u64 };
+        let ms = if den == 0 {
+            40
+        } else {
+            (num / den.max(1)) as u64
+        };
         let ms = ms.max(16);
         let buf = f.into_buffer();
         let (w, h) = (buf.width() as usize, buf.height() as usize);
@@ -902,38 +1095,69 @@ fn decode_lottie(bytes: &[u8], key: &str) -> Result<Clip, String> {
     };
     let size: u32 = size.parse().unwrap_or(160).clamp(16, 512);
     let anim = crate::lottie::Animation::parse(bytes)?;
-    let to_image = |px: tiny_skia::Pixmap| ColorImage::from_rgba_premultiplied([px.width() as usize, px.height() as usize], px.data());
+    let to_image = |px: tiny_skia::Pixmap| {
+        ColorImage::from_rgba_premultiplied([px.width() as usize, px.height() as usize], px.data())
+    };
     if still {
-        let px = anim.render(anim.ip, size).ok_or("could not draw the sticker")?;
-        return Ok(Clip { frames: vec![Arc::new(to_image(px))], packed: Vec::new(), ends_ms: vec![0] });
+        let px = anim
+            .render(anim.ip, size)
+            .ok_or("could not draw the sticker")?;
+        return Ok(Clip {
+            frames: vec![Arc::new(to_image(px))],
+            packed: Vec::new(),
+            ends_ms: vec![0],
+        });
     }
     // 60 fps files are drawn at 30: every second frame.
     let step = (anim.fr / 30.0).max(1.0);
     let count = (((anim.op - anim.ip) / step).ceil() as usize).clamp(1, MAX_FRAMES);
     let (mut frames, mut ends_ms) = (Vec::with_capacity(count), Vec::with_capacity(count));
     for k in 0..count {
-        let px = anim.render(anim.ip + k as f64 * step, size).ok_or("could not draw the sticker")?;
+        let px = anim
+            .render(anim.ip + k as f64 * step, size)
+            .ok_or("could not draw the sticker")?;
         frames.push(Arc::new(to_image(px)));
         ends_ms.push((((k + 1) as f64 * step / anim.fr) * 1000.0).round() as u64);
     }
-    Ok(Clip { frames, packed: Vec::new(), ends_ms })
+    Ok(Clip {
+        frames,
+        packed: Vec::new(),
+        ends_ms,
+    })
 }
 
 /// Animated PNG. A plain PNG comes out as a one-frame clip.
 fn decode_apng(bytes: &[u8], limits: (usize, usize, usize)) -> Result<Clip, String> {
     use image::AnimationDecoder;
-    let decoder = image::codecs::png::PngDecoder::new(std::io::Cursor::new(bytes)).map_err(|e| e.to_string())?;
+    let decoder = image::codecs::png::PngDecoder::new(std::io::Cursor::new(bytes))
+        .map_err(|e| e.to_string())?;
     if !decoder.is_apng().map_err(|e| e.to_string())? {
-        let img = crate::net_images::decode_limited(bytes).map_err(|e| e.to_string())?.to_rgba8();
+        let img = crate::net_images::decode_limited(bytes)
+            .map_err(|e| e.to_string())?
+            .to_rgba8();
         let (w, h) = (img.width() as usize, img.height() as usize);
-        return Ok(Clip { frames: vec![Arc::new(scale_within(w, h, img.into_raw(), limits.0, limits.1))], packed: Vec::new(), ends_ms: vec![1000] });
+        return Ok(Clip {
+            frames: vec![Arc::new(scale_within(
+                w,
+                h,
+                img.into_raw(),
+                limits.0,
+                limits.1,
+            ))],
+            packed: Vec::new(),
+            ends_ms: vec![1000],
+        });
     }
-    decode_frames(decoder.apng().map_err(|e| e.to_string())?.into_frames(), limits)
+    decode_frames(
+        decoder.apng().map_err(|e| e.to_string())?.into_frames(),
+        limits,
+    )
 }
 
 fn decode_webp(bytes: &[u8], limits: (usize, usize, usize)) -> Result<Clip, String> {
     use image::AnimationDecoder;
-    let decoder = image::codecs::webp::WebPDecoder::new(std::io::Cursor::new(bytes)).map_err(|e| e.to_string())?;
+    let decoder = image::codecs::webp::WebPDecoder::new(std::io::Cursor::new(bytes))
+        .map_err(|e| e.to_string())?;
     decode_frames(decoder.into_frames(), limits)
 }
 
@@ -942,10 +1166,14 @@ fn scale_within(w: usize, h: usize, rgba: Vec<u8>, max_w: usize, max_h: usize) -
     if scale >= 1.0 {
         return ColorImage::from_rgba_unmultiplied([w, h], &rgba);
     }
-    let (nw, nh) = (((w as f32 * scale) as u32).max(1), ((h as f32 * scale) as u32).max(1));
+    let (nw, nh) = (
+        ((w as f32 * scale) as u32).max(1),
+        ((h as f32 * scale) as u32).max(1),
+    );
     match image::RgbaImage::from_raw(w as u32, h as u32, rgba) {
         Some(img) => {
-            let small = image::imageops::resize(&img, nw, nh, image::imageops::FilterType::Triangle);
+            let small =
+                image::imageops::resize(&img, nw, nh, image::imageops::FilterType::Triangle);
             ColorImage::from_rgba_unmultiplied([nw as usize, nh as usize], small.as_raw())
         }
         None => ColorImage::new([1, 1], egui::Color32::TRANSPARENT),
@@ -959,8 +1187,20 @@ mod tests {
     #[test]
     fn see_through_frames_keep_their_alpha() {
         let (w, h) = (6usize, 4usize);
-        let pixels: Vec<egui::Color32> = (0..w * h).map(|i| if i % 3 == 0 { egui::Color32::TRANSPARENT } else { egui::Color32::from_rgb(200, 40, 40) }).collect();
-        let back = Packed::pack(&ColorImage { size: [w, h], pixels: pixels.clone() }).unpack();
+        let pixels: Vec<egui::Color32> = (0..w * h)
+            .map(|i| {
+                if i % 3 == 0 {
+                    egui::Color32::TRANSPARENT
+                } else {
+                    egui::Color32::from_rgb(200, 40, 40)
+                }
+            })
+            .collect();
+        let back = Packed::pack(&ColorImage {
+            size: [w, h],
+            pixels: pixels.clone(),
+        })
+        .unpack();
         for (a, b) in pixels.iter().zip(&back.pixels) {
             assert_eq!(a.a(), b.a());
             // (Premultiplied: a clear pixel has no colour left.)
@@ -979,8 +1219,16 @@ mod tests {
     fn packed_frames_round_trip_closely() {
         // A smooth gradient (odd size, to cover the edge samples).
         let (w, h) = (9usize, 7usize);
-        let pixels: Vec<egui::Color32> = (0..w * h).map(|i| (i % w, i / w)).map(|(x, y)| egui::Color32::from_rgb((x * 6) as u8, 200 - (y * 6) as u8, 40 + (x + y) as u8)).collect();
-        let img = ColorImage { size: [w, h], pixels };
+        let pixels: Vec<egui::Color32> = (0..w * h)
+            .map(|i| (i % w, i / w))
+            .map(|(x, y)| {
+                egui::Color32::from_rgb((x * 6) as u8, 200 - (y * 6) as u8, 40 + (x + y) as u8)
+            })
+            .collect();
+        let img = ColorImage {
+            size: [w, h],
+            pixels,
+        };
         let packed = Packed::pack(&img);
         assert_eq!(packed.data.len(), w * h + 2 * 5 * 4);
         let back = packed.unpack();
@@ -991,9 +1239,15 @@ mod tests {
             }
         }
         // Grey stays grey.
-        let grey = ColorImage { size: [2, 2], pixels: vec![egui::Color32::from_gray(128); 4] };
+        let grey = ColorImage {
+            size: [2, 2],
+            pixels: vec![egui::Color32::from_gray(128); 4],
+        };
         let back = Packed::pack(&grey).unpack();
-        assert!(back.pixels.iter().all(|p| (p.r() as i32 - 128).abs() <= 2 && p.r() == p.g() && p.g() == p.b()));
+        assert!(back
+            .pixels
+            .iter()
+            .all(|p| (p.r() as i32 - 128).abs() <= 2 && p.r() == p.g() && p.g() == p.b()));
     }
 
     /// egui 0.29's own test for "this is a GIF, I'll play it" (`is_gif_uri`).
@@ -1023,7 +1277,13 @@ mod tests {
             assert_eq!(clip_source(&key), url.split('#').next().unwrap(), "{url}");
         }
         // Nothing is touched that didn't need it.
-        assert!(matches!(clip_key("https://a/x.gif?size=96"), std::borrow::Cow::Borrowed(_)));
-        assert!(matches!(clip_key("https://a/x.mp4#anim"), std::borrow::Cow::Borrowed(_)));
+        assert!(matches!(
+            clip_key("https://a/x.gif?size=96"),
+            std::borrow::Cow::Borrowed(_)
+        ));
+        assert!(matches!(
+            clip_key("https://a/x.mp4#anim"),
+            std::borrow::Cow::Borrowed(_)
+        ));
     }
 }

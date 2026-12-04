@@ -2,44 +2,44 @@
 
 mod accounts;
 mod app;
-mod cache;
-mod clipboard;
-mod quest_video;
-mod registry;
-mod rpc;
-mod tray;
-mod voice_call;
-mod camera;
-mod golive;
 mod audio;
 mod backend;
+mod cache;
+mod camera;
+mod captcha_view;
+mod clipboard;
 mod demo;
 mod diagnostics;
+mod embed_view;
 mod emoji;
 mod emoji_data;
 mod features;
-mod login_view;
-mod captcha_view;
-#[cfg(feature = "memprof")]
-mod memprof;
-mod embed_view;
-mod video_player;
-mod net_images;
-mod lottie;
-mod palette;
-mod shortcodes;
-mod spellcheck;
+mod golive;
 mod highlight;
 mod hotkey;
 #[cfg(target_os = "linux")]
 mod linux;
+mod login_view;
+mod lottie;
 mod markdown;
 mod media_copy;
+#[cfg(feature = "memprof")]
+mod memprof;
+mod net_images;
+mod palette;
+mod quest_video;
+mod registry;
+mod rpc;
+mod shortcodes;
+mod spellcheck;
 mod store;
 mod style;
+mod tray;
 mod ui;
 mod updater;
 mod video;
+mod video_player;
+mod voice_call;
 
 use eframe::egui;
 
@@ -58,7 +58,11 @@ fn app_icon() -> egui::IconData {
     match image::load_from_memory(include_bytes!("../assets/icon-256.png")) {
         Ok(img) => {
             let rgba = img.to_rgba8();
-            egui::IconData { width: rgba.width(), height: rgba.height(), rgba: rgba.into_raw() }
+            egui::IconData {
+                width: rgba.width(),
+                height: rgba.height(),
+                rgba: rgba.into_raw(),
+            }
         }
         Err(_) => egui::IconData::default(),
     }
@@ -97,8 +101,14 @@ fn main() -> eframe::Result<()> {
     #[cfg(not(target_os = "macos"))]
     let viewport = viewport.with_decorations(false);
     #[cfg(target_os = "macos")]
-    let viewport = viewport.with_fullsize_content_view(true).with_titlebar_shown(false).with_title_shown(false);
-    let options = eframe::NativeOptions { viewport, ..Default::default() };
+    let viewport = viewport
+        .with_fullsize_content_view(true)
+        .with_titlebar_shown(false)
+        .with_title_shown(false);
+    let options = eframe::NativeOptions {
+        viewport,
+        ..Default::default()
+    };
 
     let result = eframe::run_native(
         "RustCord",

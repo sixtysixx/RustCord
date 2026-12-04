@@ -84,10 +84,14 @@ fn fit(w: usize, h: usize, rgba: Vec<u8>) -> ColorImage {
     if scale >= 1.0 {
         return ColorImage::from_rgba_unmultiplied([w, h], &rgba);
     }
-    let (nw, nh) = (((w as f32 * scale) as u32).max(1), ((h as f32 * scale) as u32).max(1));
+    let (nw, nh) = (
+        ((w as f32 * scale) as u32).max(1),
+        ((h as f32 * scale) as u32).max(1),
+    );
     match image::RgbaImage::from_raw(w as u32, h as u32, rgba) {
         Some(img) => {
-            let small = image::imageops::resize(&img, nw, nh, image::imageops::FilterType::Triangle);
+            let small =
+                image::imageops::resize(&img, nw, nh, image::imageops::FilterType::Triangle);
             ColorImage::from_rgba_unmultiplied([nw as usize, nh as usize], small.as_raw())
         }
         None => ColorImage::new([1, 1], egui::Color32::BLACK),
@@ -121,7 +125,9 @@ impl Iterator for StreamSource {
                 }
                 // Nothing decoded yet: a moment of silence, in whole frames
                 // so the channels stay in step.
-                Err(TryRecvError::Empty) => self.current = vec![0.0; self.channels.get() as usize * 256].into_iter(),
+                Err(TryRecvError::Empty) => {
+                    self.current = vec![0.0; self.channels.get() as usize * 256].into_iter()
+                }
                 Err(TryRecvError::Disconnected) => return None,
             }
         }
@@ -149,19 +155,33 @@ impl rodio::Source for StreamSource {
 impl VideoPlayer {
     /// Start playing `url`.
     pub fn start(ctx: &egui::Context, url: String, muted: bool) -> Self {
-        let shared = Arc::new(Mutex::new(Shared { loading: true, ..Default::default() }));
+        let shared = Arc::new(Mutex::new(Shared {
+            loading: true,
+            ..Default::default()
+        }));
         let ctl = Arc::new(Ctl::default());
         let (sh, c, ctx2, u) = (shared.clone(), ctl.clone(), ctx.clone(), url.clone());
-        let _ = std::thread::Builder::new().name("rustcord-video".into()).spawn(move || {
-            if let Err(e) = run(&u, &sh, &c, &ctx2) {
-                if let Ok(mut s) = sh.lock() {
-                    s.error = Some(e);
-                    s.loading = false;
+        let _ = std::thread::Builder::new()
+            .name("rustcord-video".into())
+            .spawn(move || {
+                if let Err(e) = run(&u, &sh, &c, &ctx2) {
+                    if let Ok(mut s) = sh.lock() {
+                        s.error = Some(e);
+                        s.loading = false;
+                    }
+                    ctx2.request_repaint();
                 }
-                ctx2.request_repaint();
-            }
-        });
-        Self { url, shared, ctl, texture: None, sink: None, audio_started: false, muted, fullscreen: false }
+            });
+        Self {
+            url,
+            shared,
+            ctl,
+            texture: None,
+            sink: None,
+            audio_started: false,
+            muted,
+            fullscreen: false,
+        }
     }
 
     pub fn state(&self) -> VideoState {
@@ -184,12 +204,24 @@ impl VideoPlayer {
         if let Some(img) = frame {
             match &mut self.texture {
                 Some(t) => t.set(img, egui::TextureOptions::LINEAR),
-                None => self.texture = Some(ctx.load_texture("rustcord-video", img, egui::TextureOptions::LINEAR)),
+                None => {
+                    self.texture =
+                        Some(ctx.load_texture("rustcord-video", img, egui::TextureOptions::LINEAR))
+                }
             }
         }
         if let Some((channels, rate, rx)) = sound {
-            if let (Some(channels), Some(rate)) = (std::num::NonZero::new(channels), std::num::NonZero::new(rate)) {
-                let source = StreamSource { rx, ctl: self.ctl.clone(), current: Vec::new().into_iter(), channels, rate };
+            if let (Some(channels), Some(rate)) = (
+                std::num::NonZero::new(channels),
+                std::num::NonZero::new(rate),
+            ) {
+                let source = StreamSource {
+                    rx,
+                    ctl: self.ctl.clone(),
+                    current: Vec::new().into_iter(),
+                    channels,
+                    rate,
+                };
                 match audio.open_source_sink(source) {
                     Ok(sink) => {
                         sink.set_volume(if self.muted { 0.0 } else { 1.0 });
@@ -197,7 +229,10 @@ impl VideoPlayer {
                         self.audio_started = false;
                     }
                     // No output device: picture only.
-                    Err(e) => log::debug!("video: no audio for {}: {e}", crate::net_images::log_url(&self.url)),
+                    Err(e) => log::debug!(
+                        "video: no audio for {}: {e}",
+                        crate::net_images::log_url(&self.url)
+                    ),
                 }
             }
         }
@@ -237,7 +272,9 @@ impl VideoPlayer {
 
     /// Jump to `fraction` (0–1) of the video.
     pub fn seek(&mut self, fraction: f32) {
-        let Some(d) = self.shared.lock().ok().and_then(|s| s.duration) else { return };
+        let Some(d) = self.shared.lock().ok().and_then(|s| s.duration) else {
+            return;
+        };
         self.seek_to(d * fraction.clamp(0.0, 1.0) as f64);
     }
 
@@ -262,7 +299,11 @@ impl VideoPlayer {
 
 /// Where downloaded copies go when a video can't be streamed.
 fn temp_dir() -> Option<std::path::PathBuf> {
-    Some(directories::ProjectDirs::from("dev", "RustCord", "RustCord")?.cache_dir().join("video-tmp"))
+    Some(
+        directories::ProjectDirs::from("dev", "RustCord", "RustCord")?
+            .cache_dir()
+            .join("video-tmp"),
+    )
 }
 
 /// Remove leftover downloaded copies (at start, and before a new one).
@@ -278,8 +319,16 @@ const MAX_VIDEO_DOWNLOAD: u64 = 1024 * 1024 * 1024;
 /// The temporary copy's extension: the link's, when it is a video format
 /// Windows plays (it picks the reader by it), else mp4. Never anything else.
 fn video_extension(url: &str) -> &'static str {
-    let ext = url.split(['?', '#']).next().and_then(|p| p.rsplit('.').next()).unwrap_or_default().to_ascii_lowercase();
-    ["mp4", "m4v", "mov", "webm", "mkv", "avi"].into_iter().find(|e| *e == ext).unwrap_or("mp4")
+    let ext = url
+        .split(['?', '#'])
+        .next()
+        .and_then(|p| p.rsplit('.').next())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    ["mp4", "m4v", "mov", "webm", "mkv", "avi"]
+        .into_iter()
+        .find(|e| *e == ext)
+        .unwrap_or("mp4")
 }
 
 /// Download `url` to a temporary file, in pieces (never whole in memory).
@@ -287,11 +336,21 @@ fn download_to_file(url: &str, stop: &AtomicBool) -> Result<String, String> {
     use std::io::Write;
     let dir = temp_dir().ok_or("no cache folder")?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let path = dir.join(format!("{:016x}.{}", rand::random::<u64>(), video_extension(url)));
-    let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| e.to_string())?;
+    let path = dir.join(format!(
+        "{:016x}.{}",
+        rand::random::<u64>(),
+        video_extension(url)
+    ));
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|e| e.to_string())?;
     // (Errors without the address: attachment links are signed.)
     rt.block_on(async {
-        let mut r = reqwest::get(url).await.and_then(|r| r.error_for_status()).map_err(|e| e.without_url().to_string())?;
+        let mut r = reqwest::get(url)
+            .await
+            .and_then(|r| r.error_for_status())
+            .map_err(|e| e.without_url().to_string())?;
         let mut file = std::fs::File::create(&path).map_err(|e| e.to_string())?;
         let mut written = 0u64;
         while let Some(piece) = r.chunk().await.map_err(|e| e.without_url().to_string())? {
@@ -309,7 +368,12 @@ fn download_to_file(url: &str, stop: &AtomicBool) -> Result<String, String> {
     Ok(path.to_string_lossy().into_owned())
 }
 
-fn run(url: &str, shared: &Arc<Mutex<Shared>>, ctl: &Arc<Ctl>, ctx: &egui::Context) -> Result<(), String> {
+fn run(
+    url: &str,
+    shared: &Arc<Mutex<Shared>>,
+    ctl: &Arc<Ctl>,
+    ctx: &egui::Context,
+) -> Result<(), String> {
     // Stream it; if Windows can't open the address itself, fall back to a
     // downloaded copy on disk.
     let mut source = url.to_string();
@@ -326,7 +390,8 @@ fn run(url: &str, shared: &Arc<Mutex<Shared>>, ctl: &Arc<Ctl>, ctx: &egui::Conte
                 if never_started && source == url && !ctl.stop.load(Ordering::Relaxed) {
                     log::info!("video: couldn't stream ({e}); downloading it instead");
                     clear_temp();
-                    source = download_to_file(url, &ctl.stop).map_err(|e| format!("Couldn't load the video: {e}"))?;
+                    source = download_to_file(url, &ctl.stop)
+                        .map_err(|e| format!("Couldn't load the video: {e}"))?;
                     audio_running = false;
                     continue;
                 }
@@ -361,54 +426,61 @@ fn run(url: &str, shared: &Arc<Mutex<Shared>>, ctl: &Arc<Ctl>, ctx: &egui::Conte
 /// drains; a full queue (paused, or simply ahead) makes it wait.
 #[cfg(windows)]
 fn spawn_audio(source: String, shared: Arc<Mutex<Shared>>, ctl: Arc<Ctl>) {
-    let _ = std::thread::Builder::new().name("rustcord-video-audio".into()).spawn(move || {
-        let (tx, rx) = sync_channel::<(u64, Vec<f32>)>(AUDIO_QUEUE);
-        let mut rx = Some(rx);
-        let gen = std::cell::Cell::new(ctl.audio_gen.load(Ordering::Relaxed));
-        let stopped = || ctl.stop.load(Ordering::Relaxed);
-        let mut seek = || {
-            let (secs, g) = ctl.audio_seek.lock().ok()?.take()?;
-            gen.set(g);
-            Some((secs * 10_000_000.0) as i64)
-        };
-        let mut on_format = |channels: u16, rate: u32| {
-            if let (Some(rx), Ok(mut s)) = (rx.take(), shared.lock()) {
-                s.audio = Some((channels, rate, rx));
-            }
-        };
-        let send = |tx: &SyncSender<(u64, Vec<f32>)>, mut block: (u64, Vec<f32>)| -> bool {
-            // Wait for room without blocking for good (stop / seek stay prompt).
-            loop {
+    let _ = std::thread::Builder::new()
+        .name("rustcord-video-audio".into())
+        .spawn(move || {
+            let (tx, rx) = sync_channel::<(u64, Vec<f32>)>(AUDIO_QUEUE);
+            let mut rx = Some(rx);
+            let gen = std::cell::Cell::new(ctl.audio_gen.load(Ordering::Relaxed));
+            let stopped = || ctl.stop.load(Ordering::Relaxed);
+            let mut seek = || {
+                let (secs, g) = ctl.audio_seek.lock().ok()?.take()?;
+                gen.set(g);
+                Some((secs * 10_000_000.0) as i64)
+            };
+            let mut on_format = |channels: u16, rate: u32| {
+                if let (Some(rx), Ok(mut s)) = (rx.take(), shared.lock()) {
+                    s.audio = Some((channels, rate, rx));
+                }
+            };
+            let send = |tx: &SyncSender<(u64, Vec<f32>)>, mut block: (u64, Vec<f32>)| -> bool {
+                // Wait for room without blocking for good (stop / seek stay prompt).
+                loop {
+                    if stopped() {
+                        return false;
+                    }
+                    match tx.try_send(block) {
+                        Ok(()) => return true,
+                        Err(std::sync::mpsc::TrySendError::Full(b)) => {
+                            // A seek is waiting: this block is stale anyway.
+                            if ctl.audio_seek.lock().map(|s| s.is_some()).unwrap_or(false) {
+                                return true;
+                            }
+                            block = b;
+                            std::thread::sleep(Duration::from_millis(10));
+                        }
+                        Err(std::sync::mpsc::TrySendError::Disconnected(_)) => return false,
+                    }
+                }
+            };
+            let mut on_chunk = |pcm: Vec<f32>| {
                 if stopped() {
                     return false;
                 }
-                match tx.try_send(block) {
-                    Ok(()) => return true,
-                    Err(std::sync::mpsc::TrySendError::Full(b)) => {
-                        // A seek is waiting: this block is stale anyway.
-                        if ctl.audio_seek.lock().map(|s| s.is_some()).unwrap_or(false) {
-                            return true;
-                        }
-                        block = b;
-                        std::thread::sleep(Duration::from_millis(10));
-                    }
-                    Err(std::sync::mpsc::TrySendError::Disconnected(_)) => return false,
+                if pcm.is_empty() {
+                    return true;
                 }
+                send(&tx, (gen.get(), pcm))
+            };
+            if let Err(e) = crate::video::mp4_audio_stream(
+                crate::video::MediaSrc::Url(&source),
+                &mut seek,
+                &mut on_format,
+                &mut on_chunk,
+            ) {
+                log::debug!("video: no sound ({e})");
             }
-        };
-        let mut on_chunk = |pcm: Vec<f32>| {
-            if stopped() {
-                return false;
-            }
-            if pcm.is_empty() {
-                return true;
-            }
-            send(&tx, (gen.get(), pcm))
-        };
-        if let Err(e) = crate::video::mp4_audio_stream(crate::video::MediaSrc::Url(&source), &mut seek, &mut on_format, &mut on_chunk) {
-            log::debug!("video: no sound ({e})");
-        }
-    });
+        });
 }
 
 #[cfg(not(windows))]
@@ -416,7 +488,12 @@ fn spawn_audio(_: String, _: Arc<Mutex<Shared>>, _: Arc<Ctl>) {}
 
 /// Decode from the start (or the pending seek) to the end, at real speed.
 #[cfg(windows)]
-fn play_once(source: &str, shared: &Arc<Mutex<Shared>>, ctl: &Arc<Ctl>, ctx: &egui::Context) -> Result<(), String> {
+fn play_once(
+    source: &str,
+    shared: &Arc<Mutex<Shared>>,
+    ctl: &Arc<Ctl>,
+    ctx: &egui::Context,
+) -> Result<(), String> {
     use std::cell::Cell;
     // (wall clock, video time) that frames are paced against.
     let clock: Cell<Option<(Instant, f64)>> = Cell::new(None);
@@ -486,11 +563,22 @@ fn play_once(source: &str, shared: &Arc<Mutex<Shared>>, ctl: &Arc<Ctl>, ctx: &eg
         }
         !stopped()
     };
-    crate::video::mp4_frames_ctl(crate::video::MediaSrc::Url(source), &fit, &mut seek, &mut on_duration, &mut on_frame)
+    crate::video::mp4_frames_ctl(
+        crate::video::MediaSrc::Url(source),
+        &fit,
+        &mut seek,
+        &mut on_duration,
+        &mut on_frame,
+    )
 }
 
 #[cfg(not(windows))]
-fn play_once(_: &str, _: &Arc<Mutex<Shared>>, _: &Arc<Ctl>, _: &egui::Context) -> Result<(), String> {
+fn play_once(
+    _: &str,
+    _: &Arc<Mutex<Shared>>,
+    _: &Arc<Ctl>,
+    _: &egui::Context,
+) -> Result<(), String> {
     Err("Videos play on Windows only for now.".into())
 }
 
@@ -500,7 +588,9 @@ pub fn is_video(filename: &str, content_type: Option<&str>) -> bool {
         return true;
     }
     let f = filename.to_ascii_lowercase();
-    [".mp4", ".mov", ".webm", ".m4v"].iter().any(|e| f.ends_with(e))
+    [".mp4", ".mov", ".webm", ".m4v"]
+        .iter()
+        .any(|e| f.ends_with(e))
 }
 
 /// "1:05" / "1:02:03".

@@ -33,3 +33,11 @@ rustcord.exe.keep
 .claude/
 .vscode/
 .idea/
+.omp/
+
+# shameless plug lol - https://github.com/sixtysixx/ARIVE
+.arive/
+
+# equicord plugins
+equicordplugins/
+equicordplugins2/

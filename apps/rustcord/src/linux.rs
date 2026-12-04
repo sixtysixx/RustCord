@@ -37,7 +37,9 @@ pub fn init() {
     }
     match gtk::init() {
         Ok(()) => GTK_READY.store(true, Ordering::Relaxed),
-        Err(e) => log::warn!("linux: GTK didn't start ({e}); Discord's login page and web players are unavailable"),
+        Err(e) => log::warn!(
+            "linux: GTK didn't start ({e}); Discord's login page and web players are unavailable"
+        ),
     }
 }
 
@@ -49,8 +51,12 @@ pub fn init() {
 /// XWayland) made winit panic with "Failed to focus input context".
 pub fn keep_x_errors_apart(cc: &eframe::CreationContext<'_>) {
     use raw_window_handle::{HasDisplayHandle, RawDisplayHandle};
-    let Ok(handle) = cc.display_handle() else { return };
-    let RawDisplayHandle::Xlib(xlib) = handle.as_raw() else { return };
+    let Ok(handle) = cc.display_handle() else {
+        return;
+    };
+    let RawDisplayHandle::Xlib(xlib) = handle.as_raw() else {
+        return;
+    };
     let Some(display) = xlib.display else { return };
     // (As a number: the hook must be Send, and only compares it.)
     let window_display = display.as_ptr() as usize;
