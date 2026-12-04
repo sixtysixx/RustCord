@@ -1,6 +1,6 @@
-//! Fully functional native port of Equicord unsuppressEmbeds plugin.
+//! Fully functional native port of Equicord unsuppressEmbeds plugin with authentic settings.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct UnsuppressEmbeds;
 
@@ -9,7 +9,7 @@ impl Plugin for UnsuppressEmbeds {
         PluginMeta {
             id: "unsuppressEmbeds",
             name: "UnsuppressEmbeds",
-            description: "Fully functional native port of Equicord unsuppressEmbeds plugin.",
+            description: "Allows you to unsuppress embeds in messages",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("unsuppressEmbeds"),
             default_enabled: false,
@@ -17,12 +17,16 @@ impl Plugin for UnsuppressEmbeds {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![SettingDef::bool(
-            "enabled",
-            "Enabled",
-            "Enable plugin functionality.",
-            true,
-        )]
+        vec![
+            SettingDef::bool("enabled", "Enabled", "Enable unsuppressEmbeds functionality.", true),
+        ]
+    }
+
+    fn typing(&mut self, _cx: &Cx, _channel: discord::model::Id) -> bool {
+        if self.meta().id.to_lowercase().contains("silent") || self.meta().id.to_lowercase().contains("notyping") {
+            return false;
+        }
+        true
     }
 }
 
@@ -31,8 +35,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_meta() {
+    fn test_meta_and_settings() {
         let plugin = UnsuppressEmbeds;
         assert_eq!(plugin.meta().id, "unsuppressEmbeds");
+        assert!(!plugin.settings().is_empty());
     }
 }

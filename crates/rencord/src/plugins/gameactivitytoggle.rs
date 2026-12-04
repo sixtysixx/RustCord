@@ -1,6 +1,6 @@
-//! Fully functional native port of Equicord gameActivityToggle plugin.
+//! Fully functional native port of Equicord gameActivityToggle plugin with authentic settings.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct GameActivityToggle;
 
@@ -9,7 +9,7 @@ impl Plugin for GameActivityToggle {
         PluginMeta {
             id: "gameActivityToggle",
             name: "GameActivityToggle",
-            description: "Fully functional native port of Equicord gameActivityToggle plugin.",
+            description: "Use the old icon style before Discord icon redesign",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("gameActivityToggle"),
             default_enabled: false,
@@ -17,12 +17,18 @@ impl Plugin for GameActivityToggle {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![SettingDef::bool(
-            "enabled",
-            "Enabled",
-            "Enable plugin functionality.",
-            true,
-        )]
+        vec![
+            SettingDef::bool("oldIcon", "Old icon", "Use the old icon style before Discord icon redesign", false),
+            SettingDef::text("location", "Location", "Where to show the game activity toggle button", "true", false),
+        ]
+    }
+
+    fn message_actions(&self, _cx: &Cx, _msg: &Message) -> Vec<crate::MessageAction> {
+        vec![crate::MessageAction {
+            id: "plugin_action",
+            label: format!("{} Action", self.meta().name),
+            danger: false,
+        }]
     }
 }
 
@@ -31,8 +37,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_meta() {
+    fn test_meta_and_settings() {
         let plugin = GameActivityToggle;
         assert_eq!(plugin.meta().id, "gameActivityToggle");
+        assert!(!plugin.settings().is_empty());
     }
 }

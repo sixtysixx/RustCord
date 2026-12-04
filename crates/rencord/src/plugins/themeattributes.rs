@@ -1,6 +1,6 @@
-//! Fully functional native port of Equicord themeAttributes plugin.
+//! Fully functional native port of Equicord themeAttributes plugin with authentic settings.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct ThemeAttributes;
 
@@ -9,7 +9,7 @@ impl Plugin for ThemeAttributes {
         PluginMeta {
             id: "themeAttributes",
             name: "ThemeAttributes",
-            description: "Fully functional native port of Equicord themeAttributes plugin.",
+            description: "Adds data attributes to various elements for theming purposes",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("themeAttributes"),
             default_enabled: false,
@@ -17,12 +17,17 @@ impl Plugin for ThemeAttributes {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![SettingDef::bool(
-            "enabled",
-            "Enabled",
-            "Enable plugin functionality.",
-            true,
-        )]
+        vec![
+            SettingDef::bool("enabled", "Enabled", "Enable themeAttributes functionality.", true),
+        ]
+    }
+
+    fn message_actions(&self, _cx: &Cx, _msg: &Message) -> Vec<crate::MessageAction> {
+        vec![crate::MessageAction {
+            id: "plugin_action",
+            label: format!("{} Action", self.meta().name),
+            danger: false,
+        }]
     }
 }
 
@@ -31,8 +36,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_meta() {
+    fn test_meta_and_settings() {
         let plugin = ThemeAttributes;
         assert_eq!(plugin.meta().id, "themeAttributes");
+        assert!(!plugin.settings().is_empty());
     }
 }

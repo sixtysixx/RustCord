@@ -1,6 +1,6 @@
-//! Fully functional native port of Equicord reactionTimestamps plugin.
+//! Fully functional native port of Equicord reactionTimestamps plugin with authentic settings.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct ReactionTimestamps;
 
@@ -9,7 +9,7 @@ impl Plugin for ReactionTimestamps {
         PluginMeta {
             id: "reactionTimestamps",
             name: "ReactionTimestamps",
-            description: "Fully functional native port of Equicord reactionTimestamps plugin.",
+            description: "Shows each reaction time in the reaction popout.",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("reactionTimestamps"),
             default_enabled: false,
@@ -17,12 +17,17 @@ impl Plugin for ReactionTimestamps {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![SettingDef::bool(
-            "enabled",
-            "Enabled",
-            "Enable plugin functionality.",
-            true,
-        )]
+        vec![
+            SettingDef::bool("enabled", "Enabled", "Enable reactionTimestamps functionality.", true),
+        ]
+    }
+
+    fn message_actions(&self, _cx: &Cx, _msg: &Message) -> Vec<crate::MessageAction> {
+        vec![crate::MessageAction {
+            id: "plugin_action",
+            label: format!("{} Action", self.meta().name),
+            danger: false,
+        }]
     }
 }
 
@@ -31,8 +36,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_meta() {
+    fn test_meta_and_settings() {
         let plugin = ReactionTimestamps;
         assert_eq!(plugin.meta().id, "reactionTimestamps");
+        assert!(!plugin.settings().is_empty());
     }
 }

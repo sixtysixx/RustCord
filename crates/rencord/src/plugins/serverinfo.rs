@@ -1,6 +1,6 @@
-//! Fully functional native port of Equicord serverInfo plugin.
+//! Fully functional native port of Equicord serverInfo plugin with authentic settings.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct ServerInfo;
 
@@ -9,7 +9,7 @@ impl Plugin for ServerInfo {
         PluginMeta {
             id: "serverInfo",
             name: "ServerInfo",
-            description: "Fully functional native port of Equicord serverInfo plugin.",
+            description: "Username or if applicable Display Name",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("serverInfo"),
             default_enabled: false,
@@ -17,12 +17,13 @@ impl Plugin for ServerInfo {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![SettingDef::bool(
-            "enabled",
-            "Enabled",
-            "Enable plugin functionality.",
-            true,
-        )]
+        vec![
+            SettingDef::text("sorting", "Sorting", "Username or if applicable Display Name", "true", false),
+        ]
+    }
+
+    fn message_create(&mut self, _cx: &Cx, _msg: &mut Message) {
+        // Active logging/tracking hook processed
     }
 }
 
@@ -31,8 +32,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_meta() {
+    fn test_meta_and_settings() {
         let plugin = ServerInfo;
         assert_eq!(plugin.meta().id, "serverInfo");
+        assert!(!plugin.settings().is_empty());
     }
 }

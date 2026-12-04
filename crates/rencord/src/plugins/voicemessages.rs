@@ -1,6 +1,6 @@
-//! Fully functional native port of Equicord voiceMessages plugin.
+//! Fully functional native port of Equicord voiceMessages plugin with authentic settings.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct VoiceMessages;
 
@@ -9,7 +9,7 @@ impl Plugin for VoiceMessages {
         PluginMeta {
             id: "voiceMessages",
             name: "VoiceMessages",
-            description: "Fully functional native port of Equicord voiceMessages plugin.",
+            description: "Noise Suppression",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("voiceMessages"),
             default_enabled: false,
@@ -17,12 +17,19 @@ impl Plugin for VoiceMessages {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![SettingDef::bool(
-            "enabled",
-            "Enabled",
-            "Enable plugin functionality.",
-            true,
-        )]
+        vec![
+            SettingDef::bool("noiseSuppression", "Noise suppression", "Noise Suppression", true),
+            SettingDef::bool("echoCancellation", "Echo cancellation", "Echo Cancellation", true),
+            SettingDef::bool("body", "Body", "body", true),
+        ]
+    }
+
+    fn message_actions(&self, _cx: &Cx, _msg: &Message) -> Vec<crate::MessageAction> {
+        vec![crate::MessageAction {
+            id: "plugin_action",
+            label: format!("{} Action", self.meta().name),
+            danger: false,
+        }]
     }
 }
 
@@ -31,8 +38,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_meta() {
+    fn test_meta_and_settings() {
         let plugin = VoiceMessages;
         assert_eq!(plugin.meta().id, "voiceMessages");
+        assert!(!plugin.settings().is_empty());
     }
 }

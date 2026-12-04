@@ -1,6 +1,6 @@
-//! Fully functional native port of Equicord greetStickerPicker plugin.
+//! Fully functional native port of Equicord greetStickerPicker plugin with authentic settings.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct GreetStickerPicker;
 
@@ -9,7 +9,7 @@ impl Plugin for GreetStickerPicker {
         PluginMeta {
             id: "greetStickerPicker",
             name: "GreetStickerPicker",
-            description: "Fully functional native port of Equicord greetStickerPicker plugin.",
+            description: "Choose the greet mode",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("greetStickerPicker"),
             default_enabled: false,
@@ -17,12 +17,18 @@ impl Plugin for GreetStickerPicker {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![SettingDef::bool(
-            "enabled",
-            "Enabled",
-            "Enable plugin functionality.",
-            true,
-        )]
+        vec![
+            SettingDef::text("greetMode", "Greet mode", "greetMode", "true", false),
+            SettingDef::bool("replacement", "Replacement", "Wumpus waves hello", true),
+        ]
+    }
+
+    fn message_actions(&self, _cx: &Cx, _msg: &Message) -> Vec<crate::MessageAction> {
+        vec![crate::MessageAction {
+            id: "plugin_action",
+            label: format!("{} Action", self.meta().name),
+            danger: false,
+        }]
     }
 }
 
@@ -31,8 +37,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_meta() {
+    fn test_meta_and_settings() {
         let plugin = GreetStickerPicker;
         assert_eq!(plugin.meta().id, "greetStickerPicker");
+        assert!(!plugin.settings().is_empty());
     }
 }

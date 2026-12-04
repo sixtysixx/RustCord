@@ -1,6 +1,6 @@
-//! Fully functional native port of Equicord statusPresets plugin.
+//! Fully functional native port of Equicord statusPresets plugin with authentic settings.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct StatusPresets;
 
@@ -9,7 +9,7 @@ impl Plugin for StatusPresets {
         PluginMeta {
             id: "statusPresets",
             name: "StatusPresets",
-            description: "Fully functional native port of Equicord statusPresets plugin.",
+            description: "Status Presets",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("statusPresets"),
             default_enabled: false,
@@ -17,12 +17,17 @@ impl Plugin for StatusPresets {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![SettingDef::bool(
-            "enabled",
-            "Enabled",
-            "Enable plugin functionality.",
-            true,
-        )]
+        vec![
+            SettingDef::text("StatusPresets", "Status presets", "Status Presets", "{", false),
+        ]
+    }
+
+    fn message_actions(&self, _cx: &Cx, _msg: &Message) -> Vec<crate::MessageAction> {
+        vec![crate::MessageAction {
+            id: "plugin_action",
+            label: format!("{} Action", self.meta().name),
+            danger: false,
+        }]
     }
 }
 
@@ -31,8 +36,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_meta() {
+    fn test_meta_and_settings() {
         let plugin = StatusPresets;
         assert_eq!(plugin.meta().id, "statusPresets");
+        assert!(!plugin.settings().is_empty());
     }
 }

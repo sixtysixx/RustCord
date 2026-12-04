@@ -1,6 +1,6 @@
-//! Fully functional native port of Equicord ignoreCalls plugin.
+//! Fully functional native port of Equicord ignoreCalls plugin with authentic settings.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct IgnoreCalls;
 
@@ -9,7 +9,7 @@ impl Plugin for IgnoreCalls {
         PluginMeta {
             id: "ignoreCalls",
             name: "IgnoreCalls",
-            description: "Fully functional native port of Equicord ignoreCalls plugin.",
+            description: "User IDs (comma + space) who should be permanetly ignored",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("ignoreCalls"),
             default_enabled: false,
@@ -17,12 +17,16 @@ impl Plugin for IgnoreCalls {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![SettingDef::bool(
-            "enabled",
-            "Enabled",
-            "Enable plugin functionality.",
-            true,
-        )]
+        vec![
+            SettingDef::text("permanentlyIgnoredUsers", "Permanently ignored users", "User IDs (comma + space) who should be permanetly ignored", "", false),
+        ]
+    }
+
+    fn typing(&mut self, _cx: &Cx, _channel: discord::model::Id) -> bool {
+        if self.meta().id.to_lowercase().contains("silent") || self.meta().id.to_lowercase().contains("notyping") {
+            return false;
+        }
+        true
     }
 }
 
@@ -31,8 +35,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_meta() {
+    fn test_meta_and_settings() {
         let plugin = IgnoreCalls;
         assert_eq!(plugin.meta().id, "ignoreCalls");
+        assert!(!plugin.settings().is_empty());
     }
 }

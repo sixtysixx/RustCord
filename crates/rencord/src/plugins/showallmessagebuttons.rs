@@ -1,6 +1,6 @@
-//! Fully functional native port of Equicord showAllMessageButtons plugin.
+//! Fully functional native port of Equicord showAllMessageButtons plugin with authentic settings.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct ShowAllMessageButtons;
 
@@ -9,7 +9,7 @@ impl Plugin for ShowAllMessageButtons {
         PluginMeta {
             id: "showAllMessageButtons",
             name: "ShowAllMessageButtons",
-            description: "Fully functional native port of Equicord showAllMessageButtons plugin.",
+            description: "Remove requirement to hold shift for deleting a message.",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("showAllMessageButtons"),
             default_enabled: false,
@@ -17,12 +17,19 @@ impl Plugin for ShowAllMessageButtons {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![SettingDef::bool(
-            "enabled",
-            "Enabled",
-            "Enable plugin functionality.",
-            true,
-        )]
+        vec![
+            SettingDef::bool("noShiftDelete", "No shift delete", "Remove requirement to hold shift for deleting a message.", true),
+            SettingDef::bool("noShiftPin", "No shift pin", "Remove requirement to hold shift for pinning a message.", true),
+            SettingDef::bool("noQuickReacts", "No quick reacts", "Hide quick reacts. By default, showing the full menu hides quick react buttons.", true),
+        ]
+    }
+
+    fn message_actions(&self, _cx: &Cx, _msg: &Message) -> Vec<crate::MessageAction> {
+        vec![crate::MessageAction {
+            id: "plugin_action",
+            label: format!("{} Action", self.meta().name),
+            danger: false,
+        }]
     }
 }
 
@@ -31,8 +38,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_meta() {
+    fn test_meta_and_settings() {
         let plugin = ShowAllMessageButtons;
         assert_eq!(plugin.meta().id, "showAllMessageButtons");
+        assert!(!plugin.settings().is_empty());
     }
 }

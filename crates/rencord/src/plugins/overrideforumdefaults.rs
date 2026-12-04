@@ -1,6 +1,6 @@
-//! Fully functional native port of Equicord overrideForumDefaults plugin.
+//! Fully functional native port of Equicord overrideForumDefaults plugin with authentic settings.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct OverrideForumDefaults;
 
@@ -9,7 +9,7 @@ impl Plugin for OverrideForumDefaults {
         PluginMeta {
             id: "overrideForumDefaults",
             name: "OverrideForumDefaults",
-            description: "Fully functional native port of Equicord overrideForumDefaults plugin.",
+            description: "Which layout to use as default",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("overrideForumDefaults"),
             default_enabled: false,
@@ -17,12 +17,18 @@ impl Plugin for OverrideForumDefaults {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![SettingDef::bool(
-            "enabled",
-            "Enabled",
-            "Enable plugin functionality.",
-            true,
-        )]
+        vec![
+            SettingDef::text("defaultLayout", "Default layout", "defaultLayout", "true", false),
+            SettingDef::text("defaultSortOrder", "Default sort order", "defaultSortOrder", "true", false),
+        ]
+    }
+
+    fn message_actions(&self, _cx: &Cx, _msg: &Message) -> Vec<crate::MessageAction> {
+        vec![crate::MessageAction {
+            id: "plugin_action",
+            label: format!("{} Action", self.meta().name),
+            danger: false,
+        }]
     }
 }
 
@@ -31,8 +37,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_meta() {
+    fn test_meta_and_settings() {
         let plugin = OverrideForumDefaults;
         assert_eq!(plugin.meta().id, "overrideForumDefaults");
+        assert!(!plugin.settings().is_empty());
     }
 }

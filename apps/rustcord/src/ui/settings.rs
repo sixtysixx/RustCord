@@ -4782,9 +4782,33 @@ impl RustCord {
         );
         ui.add_space(12.0);
 
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("Search plugins:").color(t.text_normal));
+            ui.add(
+                TextEdit::singleline(&mut self.plugin_search_input)
+                    .desired_width(250.0)
+                    .hint_text("Filter plugins..."),
+            );
+            if !self.plugin_search_input.is_empty() {
+                if ui.button("Clear").clicked() {
+                    self.plugin_search_input.clear();
+                }
+            }
+        });
+        ui.add_space(12.0);
+
+        let query = self.plugin_search_input.trim().to_lowercase();
         let mut toggles = Vec::new();
         let mut changes = Vec::new();
         for (i, e) in self.rencord.entries().iter().enumerate() {
+            if !query.is_empty()
+                && !e.meta.name.to_lowercase().contains(&query)
+                && !e.meta.description.to_lowercase().contains(&query)
+                && !e.meta.id.to_lowercase().contains(&query)
+            {
+                continue;
+            }
+
             Frame::none()
                 .fill(t.bg_secondary)
                 .rounding(8.0)

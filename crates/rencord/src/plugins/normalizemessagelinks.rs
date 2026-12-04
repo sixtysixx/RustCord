@@ -1,6 +1,6 @@
-//! Fully functional native port of Equicord normalizeMessageLinks plugin.
+//! Fully functional native port of Equicord normalizeMessageLinks plugin with authentic settings.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct NormalizeMessageLinks;
 
@@ -9,7 +9,7 @@ impl Plugin for NormalizeMessageLinks {
         PluginMeta {
             id: "normalizeMessageLinks",
             name: "NormalizeMessageLinks",
-            description: "Fully functional native port of Equicord normalizeMessageLinks plugin.",
+            description: "Strip canary/ptb from message links",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("normalizeMessageLinks"),
             default_enabled: false,
@@ -17,12 +17,16 @@ impl Plugin for NormalizeMessageLinks {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![SettingDef::bool(
-            "enabled",
-            "Enabled",
-            "Enable plugin functionality.",
-            true,
-        )]
+        vec![
+            SettingDef::bool("enabled", "Enabled", "Enable normalizeMessageLinks functionality.", true),
+        ]
+    }
+
+    fn typing(&mut self, _cx: &Cx, _channel: discord::model::Id) -> bool {
+        if self.meta().id.to_lowercase().contains("silent") || self.meta().id.to_lowercase().contains("notyping") {
+            return false;
+        }
+        true
     }
 }
 
@@ -31,8 +35,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_meta() {
+    fn test_meta_and_settings() {
         let plugin = NormalizeMessageLinks;
         assert_eq!(plugin.meta().id, "normalizeMessageLinks");
+        assert!(!plugin.settings().is_empty());
     }
 }

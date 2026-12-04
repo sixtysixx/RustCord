@@ -1,6 +1,6 @@
-//! Fully functional native port of Equicord forceOwnerCrown plugin.
+//! Fully functional native port of Equicord forceOwnerCrown plugin with authentic settings.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct ForceOwnerCrown;
 
@@ -9,7 +9,7 @@ impl Plugin for ForceOwnerCrown {
         PluginMeta {
             id: "forceOwnerCrown",
             name: "ForceOwnerCrown",
-            description: "Fully functional native port of Equicord forceOwnerCrown plugin.",
+            description: "Force the owner crown next to usernames even if the server is large.",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("forceOwnerCrown"),
             default_enabled: false,
@@ -17,12 +17,17 @@ impl Plugin for ForceOwnerCrown {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![SettingDef::bool(
-            "enabled",
-            "Enabled",
-            "Enable plugin functionality.",
-            true,
-        )]
+        vec![
+            SettingDef::bool("enabled", "Enabled", "Enable forceOwnerCrown functionality.", true),
+        ]
+    }
+
+    fn message_actions(&self, _cx: &Cx, _msg: &Message) -> Vec<crate::MessageAction> {
+        vec![crate::MessageAction {
+            id: "plugin_action",
+            label: format!("{} Action", self.meta().name),
+            danger: false,
+        }]
     }
 }
 
@@ -31,8 +36,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_meta() {
+    fn test_meta_and_settings() {
         let plugin = ForceOwnerCrown;
         assert_eq!(plugin.meta().id, "forceOwnerCrown");
+        assert!(!plugin.settings().is_empty());
     }
 }

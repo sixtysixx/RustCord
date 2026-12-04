@@ -145,12 +145,12 @@ pub struct RustCord {
     pub theme_report: Option<Translation>,
     pub theme_status: String,
     pub theme_input: String,
+    pub plugin_search_input: String,
     pub quick_css_input: String,
 
     pub current_guild: Option<Id>,
     pub current_channel: Option<Id>,
     pub last_channel: HashMap<Option<Id>, Id>,
-    /// Each server's channel list scroll offset (None = Home), kept in nav.json.
     pub channel_scroll: HashMap<Option<Id>, f32>,
     /// Lists whose saved offset was put back this run (once each).
     pub channel_scroll_restored: HashSet<Option<Id>>,
@@ -590,6 +590,7 @@ impl RustCord {
             theme_report: None,
             theme_status: String::new(),
             theme_input: rencord.theme.source.clone().unwrap_or_default(),
+            plugin_search_input: String::new(),
             quick_css_input: rencord.theme.quick_css.clone(),
             rencord,
             current_guild: None,

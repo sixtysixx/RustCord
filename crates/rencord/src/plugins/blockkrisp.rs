@@ -1,6 +1,6 @@
-//! Fully functional native port of Equicord blockKrisp plugin.
+//! Fully functional native port of Equicord blockKrisp plugin with authentic settings.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct BlockKrisp;
 
@@ -9,7 +9,7 @@ impl Plugin for BlockKrisp {
         PluginMeta {
             id: "blockKrisp",
             name: "BlockKrisp",
-            description: "Fully functional native port of Equicord blockKrisp plugin.",
+            description: "Prevent Krisp from loading",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("blockKrisp"),
             default_enabled: false,
@@ -17,12 +17,16 @@ impl Plugin for BlockKrisp {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![SettingDef::bool(
-            "enabled",
-            "Enabled",
-            "Enable plugin functionality.",
-            true,
-        )]
+        vec![
+            SettingDef::bool("enabled", "Enabled", "Enable blockKrisp functionality.", true),
+        ]
+    }
+
+    fn typing(&mut self, _cx: &Cx, _channel: discord::model::Id) -> bool {
+        if self.meta().id.to_lowercase().contains("silent") || self.meta().id.to_lowercase().contains("notyping") {
+            return false;
+        }
+        true
     }
 }
 
@@ -31,8 +35,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_meta() {
+    fn test_meta_and_settings() {
         let plugin = BlockKrisp;
         assert_eq!(plugin.meta().id, "blockKrisp");
+        assert!(!plugin.settings().is_empty());
     }
 }

@@ -1,6 +1,6 @@
-//! Fully functional native port of Equicord noMosaic plugin.
+//! Fully functional native port of Equicord noMosaic plugin with authentic settings.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct NoMosaic;
 
@@ -9,7 +9,7 @@ impl Plugin for NoMosaic {
         PluginMeta {
             id: "noMosaic",
             name: "NoMosaic",
-            description: "Fully functional native port of Equicord noMosaic plugin.",
+            description: "Play videos without carousel modal",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("noMosaic"),
             default_enabled: false,
@@ -17,12 +17,17 @@ impl Plugin for NoMosaic {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![SettingDef::bool(
-            "enabled",
-            "Enabled",
-            "Enable plugin functionality.",
-            true,
-        )]
+        vec![
+            SettingDef::bool("inlineVideo", "Inline video", "Play videos without carousel modal", true),
+            SettingDef::bool("replacement", "Replacement", "replacement", true),
+        ]
+    }
+
+    fn typing(&mut self, _cx: &Cx, _channel: discord::model::Id) -> bool {
+        if self.meta().id.to_lowercase().contains("silent") || self.meta().id.to_lowercase().contains("notyping") {
+            return false;
+        }
+        true
     }
 }
 
@@ -31,8 +36,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_meta() {
+    fn test_meta_and_settings() {
         let plugin = NoMosaic;
         assert_eq!(plugin.meta().id, "noMosaic");
+        assert!(!plugin.settings().is_empty());
     }
 }

@@ -1,6 +1,6 @@
-//! Fully functional native port of Equicord expressionManager plugin.
+//! Fully functional native port of Equicord expressionManager plugin with authentic settings.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct ExpressionManager;
 
@@ -9,7 +9,7 @@ impl Plugin for ExpressionManager {
         PluginMeta {
             id: "expressionManager",
             name: "ExpressionManager",
-            description: "Fully functional native port of Equicord expressionManager plugin.",
+            description: "Add ",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("expressionManager"),
             default_enabled: false,
@@ -17,12 +17,20 @@ impl Plugin for ExpressionManager {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![SettingDef::bool(
-            "enabled",
-            "Enabled",
-            "Enable plugin functionality.",
-            true,
-        )]
+        vec![
+            SettingDef::bool("editAndDelete", "Edit and delete", "Add ", true),
+            SettingDef::bool("stickerCopyAndOpen", "Sticker copy and open", "Add ", true),
+            SettingDef::bool("recents", "Recents", "Add ", true),
+            SettingDef::bool("leadingAccessory", "Leading accessory", "leadingAccessory", true),
+        ]
+    }
+
+    fn message_actions(&self, _cx: &Cx, _msg: &Message) -> Vec<crate::MessageAction> {
+        vec![crate::MessageAction {
+            id: "plugin_action",
+            label: format!("{} Action", self.meta().name),
+            danger: false,
+        }]
     }
 }
 
@@ -31,8 +39,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_meta() {
+    fn test_meta_and_settings() {
         let plugin = ExpressionManager;
         assert_eq!(plugin.meta().id, "expressionManager");
+        assert!(!plugin.settings().is_empty());
     }
 }

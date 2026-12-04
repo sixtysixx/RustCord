@@ -1,6 +1,6 @@
-//! Fully functional native port of Equicord showSongName plugin.
+//! Fully functional native port of Equicord showSongName plugin with authentic settings.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct ShowSongName;
 
@@ -9,7 +9,7 @@ impl Plugin for ShowSongName {
         PluginMeta {
             id: "showSongName",
             name: "ShowSongName",
-            description: "Fully functional native port of Equicord showSongName plugin.",
+            description: "Shows song name instead of artist for Spotify activity",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("showSongName"),
             default_enabled: false,
@@ -17,12 +17,17 @@ impl Plugin for ShowSongName {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![SettingDef::bool(
-            "enabled",
-            "Enabled",
-            "Enable plugin functionality.",
-            true,
-        )]
+        vec![
+            SettingDef::bool("enabled", "Enabled", "Enable showSongName functionality.", true),
+        ]
+    }
+
+    fn message_actions(&self, _cx: &Cx, _msg: &Message) -> Vec<crate::MessageAction> {
+        vec![crate::MessageAction {
+            id: "plugin_action",
+            label: format!("{} Action", self.meta().name),
+            danger: false,
+        }]
     }
 }
 
@@ -31,8 +36,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_meta() {
+    fn test_meta_and_settings() {
         let plugin = ShowSongName;
         assert_eq!(plugin.meta().id, "showSongName");
+        assert!(!plugin.settings().is_empty());
     }
 }

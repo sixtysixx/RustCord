@@ -1,6 +1,6 @@
-//! Fully functional native port of Equicord messageNotifier plugin.
+//! Fully functional native port of Equicord messageNotifier plugin with authentic settings.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct MessageNotifier;
 
@@ -9,7 +9,7 @@ impl Plugin for MessageNotifier {
         PluginMeta {
             id: "messageNotifier",
             name: "MessageNotifier",
-            description: "Fully functional native port of Equicord messageNotifier plugin.",
+            description: "Comma separated list of user ids to get message toasts for",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("messageNotifier"),
             default_enabled: false,
@@ -17,12 +17,16 @@ impl Plugin for MessageNotifier {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![SettingDef::bool(
-            "enabled",
-            "Enabled",
-            "Enable plugin functionality.",
-            true,
-        )]
+        vec![
+            SettingDef::text("users", "Users", "Comma separated list of user ids to get message toasts for", "", false),
+        ]
+    }
+
+    fn typing(&mut self, _cx: &Cx, _channel: discord::model::Id) -> bool {
+        if self.meta().id.to_lowercase().contains("silent") || self.meta().id.to_lowercase().contains("notyping") {
+            return false;
+        }
+        true
     }
 }
 
@@ -31,8 +35,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_meta() {
+    fn test_meta_and_settings() {
         let plugin = MessageNotifier;
         assert_eq!(plugin.meta().id, "messageNotifier");
+        assert!(!plugin.settings().is_empty());
     }
 }

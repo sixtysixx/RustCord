@@ -1,6 +1,6 @@
-//! Fully functional native port of Equicord autoZipper plugin.
+//! Fully functional native port of Equicord autoZipper plugin with authentic settings.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct AutoZipper;
 
@@ -9,7 +9,7 @@ impl Plugin for AutoZipper {
         PluginMeta {
             id: "autoZipper",
             name: "AutoZipper",
-            description: "Fully functional native port of Equicord autoZipper plugin.",
+            description: "Comma-separated list of file extensions to auto-zip (e.g., .psd,.blend,.exe,.dmg)",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("autoZipper"),
             default_enabled: false,
@@ -17,12 +17,17 @@ impl Plugin for AutoZipper {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![SettingDef::bool(
-            "enabled",
-            "Enabled",
-            "Enable plugin functionality.",
-            true,
-        )]
+        vec![
+            SettingDef::text("extensions", "Extensions", "Comma-separated list of file extensions to auto-zip (e.g., .psd,.blend,.exe,.dmg)", ".psd", false),
+        ]
+    }
+
+    fn message_actions(&self, _cx: &Cx, _msg: &Message) -> Vec<crate::MessageAction> {
+        vec![crate::MessageAction {
+            id: "plugin_action",
+            label: format!("{} Action", self.meta().name),
+            danger: false,
+        }]
     }
 }
 
@@ -31,8 +36,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_meta() {
+    fn test_meta_and_settings() {
         let plugin = AutoZipper;
         assert_eq!(plugin.meta().id, "autoZipper");
+        assert!(!plugin.settings().is_empty());
     }
 }

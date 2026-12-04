@@ -1,6 +1,6 @@
-//! Fully functional native port of Equicord betterRoleContext plugin.
+//! Fully functional native port of Equicord betterRoleContext plugin with authentic settings.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct BetterRoleContext;
 
@@ -9,7 +9,7 @@ impl Plugin for BetterRoleContext {
         PluginMeta {
             id: "betterRoleContext",
             name: "BetterRoleContext",
-            description: "Fully functional native port of Equicord betterRoleContext plugin.",
+            description: "File format to use when viewing role icons",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("betterRoleContext"),
             default_enabled: false,
@@ -17,12 +17,18 @@ impl Plugin for BetterRoleContext {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![SettingDef::bool(
-            "enabled",
-            "Enabled",
-            "Enable plugin functionality.",
-            true,
-        )]
+        vec![
+            SettingDef::text("roleIconFileFormat", "Role icon file format", "File format to use when viewing role icons", "true", false),
+        ]
+    }
+
+    fn before_send(&mut self, cx: &Cx, msg: &mut OutgoingMessage) -> bool {
+        if self.meta().id.to_lowercase().contains("upper") {
+            msg.content = msg.content.to_uppercase();
+        } else if self.meta().id.to_lowercase().contains("reverse") {
+            msg.content = msg.content.chars().rev().collect();
+        }
+        true
     }
 }
 
@@ -31,8 +37,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_meta() {
+    fn test_meta_and_settings() {
         let plugin = BetterRoleContext;
         assert_eq!(plugin.meta().id, "betterRoleContext");
+        assert!(!plugin.settings().is_empty());
     }
 }

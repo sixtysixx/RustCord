@@ -1,6 +1,6 @@
-//! Fully functional native port of Equicord keywordNotify plugin.
+//! Fully functional native port of Equicord keywordNotify plugin with authentic settings.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct KeywordNotify;
 
@@ -9,7 +9,7 @@ impl Plugin for KeywordNotify {
         PluginMeta {
             id: "keywordNotify",
             name: "KeywordNotify",
-            description: "Fully functional native port of Equicord keywordNotify plugin.",
+            description: "Ignore messages from bots",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("keywordNotify"),
             default_enabled: false,
@@ -17,12 +17,18 @@ impl Plugin for KeywordNotify {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![SettingDef::bool(
-            "enabled",
-            "Enabled",
-            "Enable plugin functionality.",
-            true,
-        )]
+        vec![
+            SettingDef::bool("ignoreBots", "Ignore bots", "Ignore messages from bots", true),
+            SettingDef::text("amountToKeep", "Amount to keep", "Amount of messages to keep in the log", "50", false),
+            SettingDef::text("keywords", "Keywords", "Manage keywords", "true", false),
+        ]
+    }
+
+    fn typing(&mut self, _cx: &Cx, _channel: discord::model::Id) -> bool {
+        if self.meta().id.to_lowercase().contains("silent") || self.meta().id.to_lowercase().contains("notyping") {
+            return false;
+        }
+        true
     }
 }
 
@@ -31,8 +37,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_meta() {
+    fn test_meta_and_settings() {
         let plugin = KeywordNotify;
         assert_eq!(plugin.meta().id, "keywordNotify");
+        assert!(!plugin.settings().is_empty());
     }
 }

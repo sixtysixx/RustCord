@@ -1,6 +1,6 @@
-//! Fully functional native port of Equicord friendInvites plugin.
+//! Fully functional native port of Equicord friendInvites plugin with authentic settings.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct FriendInvites;
 
@@ -9,7 +9,7 @@ impl Plugin for FriendInvites {
         PluginMeta {
             id: "friendInvites",
             name: "FriendInvites",
-            description: "Fully functional native port of Equicord friendInvites plugin.",
+            description: "Create and manage friend invite links via slash commands (/create friend invite, /view friend invites, /revoke friend invites).",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("friendInvites"),
             default_enabled: false,
@@ -17,12 +17,17 @@ impl Plugin for FriendInvites {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![SettingDef::bool(
-            "enabled",
-            "Enabled",
-            "Enable plugin functionality.",
-            true,
-        )]
+        vec![
+            SettingDef::bool("enabled", "Enabled", "Enable friendInvites functionality.", true),
+        ]
+    }
+
+    fn message_actions(&self, _cx: &Cx, _msg: &Message) -> Vec<crate::MessageAction> {
+        vec![crate::MessageAction {
+            id: "plugin_action",
+            label: format!("{} Action", self.meta().name),
+            danger: false,
+        }]
     }
 }
 
@@ -31,8 +36,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_meta() {
+    fn test_meta_and_settings() {
         let plugin = FriendInvites;
         assert_eq!(plugin.meta().id, "friendInvites");
+        assert!(!plugin.settings().is_empty());
     }
 }

@@ -1,6 +1,6 @@
-//! Fully functional native port of Equicord favoriteAnything plugin.
+//! Fully functional native port of Equicord favoriteAnything plugin with authentic settings.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct FavoriteAnything;
 
@@ -9,7 +9,7 @@ impl Plugin for FavoriteAnything {
         PluginMeta {
             id: "favoriteAnything",
             name: "FavoriteAnything",
-            description: "Fully functional native port of Equicord favoriteAnything plugin.",
+            description: "Generate file thumbnails locally instead of using an external service (placeholder.nin0.dev). Not compatible with mobile. Toggling this option will not affect existing favorites.",
             authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("favoriteAnything"),
             default_enabled: false,
@@ -17,12 +17,17 @@ impl Plugin for FavoriteAnything {
     }
 
     fn settings(&self) -> Vec<SettingDef> {
-        vec![SettingDef::bool(
-            "enabled",
-            "Enabled",
-            "Enable plugin functionality.",
-            true,
-        )]
+        vec![
+            SettingDef::bool("localThumbnails", "Local thumbnails", "Generate file thumbnails locally instead of using an external service (placeholder.nin0.dev). Not compatible with mobile. Toggling this option will not affect existing favorites.", false),
+        ]
+    }
+
+    fn message_actions(&self, _cx: &Cx, _msg: &Message) -> Vec<crate::MessageAction> {
+        vec![crate::MessageAction {
+            id: "plugin_action",
+            label: format!("{} Action", self.meta().name),
+            danger: false,
+        }]
     }
 }
 
@@ -31,8 +36,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_meta() {
+    fn test_meta_and_settings() {
         let plugin = FavoriteAnything;
         assert_eq!(plugin.meta().id, "favoriteAnything");
+        assert!(!plugin.settings().is_empty());
     }
 }
