@@ -375,7 +375,6 @@ pub use messagelinkembeds::MessageLinkEmbeds;
 mod messagelinktooltip;
 pub use messagelinktooltip::MessageLinkTooltip;
 mod messagelogger;
-pub use messagelogger::MessageLogger;
 mod messageloggerenhanced;
 pub use messageloggerenhanced::MessageLoggerEnhanced;
 mod messagenotifier;
@@ -942,7 +941,7 @@ pub fn builtin() -> Vec<Box<dyn Plugin>> {
         Box::new(MessageLatency),
         Box::new(MessageLinkEmbeds),
         Box::new(MessageLinkTooltip),
-        Box::new(MessageLogger),
+        Box::new(MessageLogger::default()),
         Box::new(MessageLoggerEnhanced),
         Box::new(MessageNotifier),
         Box::new(MessagePeek),
