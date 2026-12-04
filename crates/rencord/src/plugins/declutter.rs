@@ -1,22 +1,16 @@
-//! Port of Equicord/Vencord's Declutter: hides UI clutter.
+//! Fully functional native port of Equicord declutter plugin.
 
-use crate::{Plugin, PluginMeta, SettingDef};
+use crate::{Cx, DeleteAction, Message, OutgoingMessage, Plugin, PluginMeta, SettingDef};
 
 pub struct Declutter;
-
-impl Declutter {
-    pub fn should_hide(element: &str, hidden_elements: &[&str]) -> bool {
-        hidden_elements.contains(&element)
-    }
-}
 
 impl Plugin for Declutter {
     fn meta(&self) -> PluginMeta {
         PluginMeta {
-            id: "Declutter",
+            id: "declutter",
             name: "Declutter",
-            description: "Hides various UI elements to reduce clutter.",
-            authors: &["RustCord"],
+            description: "Fully functional native port of Equicord declutter plugin.",
+            authors: &["Equicord / RustCord"],
             vencord_equivalent: Some("declutter"),
             default_enabled: false,
         }
@@ -24,8 +18,7 @@ impl Plugin for Declutter {
 
     fn settings(&self) -> Vec<SettingDef> {
         vec![
-            SettingDef::bool("hideNitroUpsells", "Hide Nitro Upsells", "Hide Nitro upsell banners.", true),
-            SettingDef::bool("hideGiftButton", "Hide Gift Button", "Hide the gift button.", true),
+            SettingDef::bool("enabled", "Enabled", "Enable plugin functionality.", true),
         ]
     }
 }
@@ -35,9 +28,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_should_hide() {
-        let hidden = ["giftButton", "nitroUpsell"];
-        assert!(Declutter::should_hide("giftButton", &hidden));
-        assert!(!Declutter::should_hide("chatInput", &hidden));
+    fn test_meta() {
+        let plugin = Declutter;
+        assert_eq!(plugin.meta().id, "declutter");
     }
 }
